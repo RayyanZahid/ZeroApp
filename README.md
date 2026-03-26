@@ -1,10 +1,14 @@
 # Zero
 
+> "Describe it. Use it." -- Instant tools from plain English.
+
 **The last app you'll ever need.**
 
-Zero is a composable tool system where tools materialize from nothing. Type what you need — a calculator, a piano, a spreadsheet, a game — and it appears instantly. Chain tools together. Embed websites. Generate anything you can describe.
+Zero is a composable tool system where tools materialize from nothing. Type what you need -- a calculator, a piano, a spreadsheet, a game -- and it appears instantly. Chain tools together. Embed websites. Generate anything you can describe.
 
 Built in 5 hours at a hackathon. Powered by Claude.
+
+**Landing Page:** [https://zeroapp-pink.vercel.app](https://zeroapp-pink.vercel.app)
 
 ---
 
