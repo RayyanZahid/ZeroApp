@@ -1,12 +1,12 @@
 /**
- * Claude Subscription Client — Agent SDK Edition
+ * Claude LLM Client — AWS Bedrock Edition
  *
- * Uses @anthropic-ai/claude-agent-sdk to call Claude models
- * authenticated via your Claude Max/Pro subscription. No API key needed.
+ * Uses @anthropic-ai/bedrock-sdk to call Claude models via AWS Bedrock.
+ * Supports true token-by-token streaming.
  *
  * Prerequisites:
- *   1. Install:   npm install @anthropic-ai/claude-agent-sdk
- *   2. Auth:      claude login  (or export CLAUDE_CODE_OAUTH_TOKEN=...)
+ *   1. Install:   npm install @anthropic-ai/bedrock-sdk
+ *   2. Set env:   AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION
  *
  * Usage:
  *   import { claude, claudeJSON, claudeStream } from "@/lib/claude";
@@ -18,12 +18,29 @@
  * Models: "haiku" | "sonnet" | "opus" (defaults to "sonnet")
  */
 
-import { query } from "@anthropic-ai/claude-agent-sdk";
+import AnthropicBedrock from "@anthropic-ai/bedrock-sdk";
+
+const client = new AnthropicBedrock({
+  awsAccessKey: process.env.AWS_ACCESS_KEY_ID!,
+  awsSecretKey: process.env.AWS_SECRET_ACCESS_KEY!,
+  awsSessionToken: process.env.AWS_SESSION_TOKEN || undefined,
+  awsRegion: process.env.AWS_REGION || "us-east-1",
+});
+
+const MODEL_MAP: Record<string, string> = {
+  haiku: process.env.BEDROCK_HAIKU_MODEL || "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+  sonnet: process.env.BEDROCK_SONNET_MODEL || "us.anthropic.claude-sonnet-4-6",
+  opus: process.env.BEDROCK_OPUS_MODEL || "us.anthropic.claude-opus-4-6-v1",
+};
 
 interface ClaudeOptions {
   model?: "haiku" | "sonnet" | "opus";
   systemPrompt?: string;
-  maxTurns?: number;
+  maxTokens?: number;
+}
+
+function resolveModel(model: string = "sonnet"): string {
+  return MODEL_MAP[model] || MODEL_MAP.sonnet;
 }
 
 /**
@@ -33,23 +50,19 @@ export async function claude(
   prompt: string,
   options: ClaudeOptions = {}
 ): Promise<string> {
-  const { model = "sonnet", systemPrompt, maxTurns = 1 } = options;
+  const { model = "sonnet", systemPrompt, maxTokens = 8192 } = options;
 
-  const fullPrompt = systemPrompt ? `${systemPrompt}\n\n${prompt}` : prompt;
-  const texts: string[] = [];
+  const response = await client.messages.create({
+    model: resolveModel(model),
+    max_tokens: maxTokens,
+    ...(systemPrompt ? { system: systemPrompt } : {}),
+    messages: [{ role: "user", content: prompt }],
+  });
 
-  for await (const msg of query({
-    prompt: fullPrompt,
-    options: { model, maxTurns },
-  })) {
-    if (msg.type === "assistant") {
-      for (const block of msg.message.content) {
-        if (block.type === "text") texts.push(block.text);
-      }
-    }
-  }
-
-  return texts.join("");
+  return response.content
+    .filter((block) => block.type === "text")
+    .map((block) => ("text" in block ? block.text : ""))
+    .join("");
 }
 
 /**
@@ -72,29 +85,31 @@ export async function claudeJSON<T = unknown>(
 
 /**
  * Query Claude and return a ReadableStream of text chunks.
- * Useful for streaming HTTP responses.
+ * True token-by-token streaming via Bedrock.
  */
 export function claudeStream(
   prompt: string,
   options: ClaudeOptions = {}
 ): ReadableStream<Uint8Array> {
-  const { model = "sonnet", systemPrompt, maxTurns = 1 } = options;
-  const fullPrompt = systemPrompt ? `${systemPrompt}\n\n${prompt}` : prompt;
+  const { model = "sonnet", systemPrompt, maxTokens = 16384 } = options;
   const encoder = new TextEncoder();
 
   return new ReadableStream({
     async start(controller) {
       try {
-        for await (const msg of query({
-          prompt: fullPrompt,
-          options: { model, maxTurns },
-        })) {
-          if (msg.type === "assistant") {
-            for (const block of msg.message.content) {
-              if (block.type === "text") {
-                controller.enqueue(encoder.encode(block.text));
-              }
-            }
+        const stream = client.messages.stream({
+          model: resolveModel(model),
+          max_tokens: maxTokens,
+          ...(systemPrompt ? { system: systemPrompt } : {}),
+          messages: [{ role: "user", content: prompt }],
+        });
+
+        for await (const event of stream) {
+          if (
+            event.type === "content_block_delta" &&
+            event.delta.type === "text_delta"
+          ) {
+            controller.enqueue(encoder.encode(event.delta.text));
           }
         }
         controller.close();

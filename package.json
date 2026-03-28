@@ -12,9 +12,7 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
-    "@anthropic-ai/claude-agent-sdk": "^0.2.81",
-    "@anthropic-ai/claude-code": "^2.1.81",
-    "@anthropic-ai/sdk": "^0.80.0",
+    "@anthropic-ai/bedrock-sdk": "^0.26.4",
     "@tailwindcss/postcss": "^4.2.2",
     "@types/node": "^25.5.0",
     "@types/react": "^19.2.14",

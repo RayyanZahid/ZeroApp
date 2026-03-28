@@ -81,28 +81,7 @@ const EmptyState = forwardRef<EmptyStateHandle, { hasTools: boolean }>(
     }, []);
 
     return (
-      <>
-        <canvas ref={canvasRef} className="fixed inset-0 pointer-events-none z-0" />
-        <div className="fixed inset-0 flex flex-col items-center justify-center pointer-events-none z-0">
-          {hasTools ? (
-            <motion.h1 key="wm" className="text-[120px] font-extralight tracking-tight text-white/[0.04] select-none"
-              initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1 }}>
-              zero
-            </motion.h1>
-          ) : (
-            <>
-              <motion.h1 key="t" className="text-6xl font-extralight tracking-tight text-white/90 select-none"
-                initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.1 }}>
-                zero
-              </motion.h1>
-              <motion.p key="s" className="text-white/25 text-sm font-light mt-3 select-none"
-                initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: 0.3 }}>
-                type anything — tools appear
-              </motion.p>
-            </>
-          )}
-        </div>
-      </>
+      <canvas ref={canvasRef} className="fixed inset-0 pointer-events-none z-0" />
     );
   }
 );

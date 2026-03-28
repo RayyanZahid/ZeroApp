@@ -5,6 +5,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import CommandBar from "@/components/CommandBar";
 import ToolWindow from "@/components/ToolWindow";
 import EmptyState from "@/components/EmptyState";
+import EncliviaCockpit from "@/components/EncliviaCockpit";
+import EncliviaDock from "@/components/EncliviaDock";
 import Toast from "@/components/Toast";
 import ConnectionLines from "@/components/ConnectionLines";
 import { playMaterialize, playClose, playCommandOpen } from "@/lib/sounds";
@@ -238,6 +240,8 @@ export default function Home() {
   const [showHelp, setShowHelp] = useState(false);
   const [showCache, setShowCache] = useState(false);
   const [cacheEntries, setCacheEntries] = useState<{ prompt: string; title: string; toolType: string; timestamp: number }[]>([]);
+  const [activeEncliviaView, setActiveEncliviaView] = useState<string | null>(null);
+  const [pendingCount, setPendingCount] = useState(0);
   const emptyStateRef = useRef<EmptyStateHandle>(null);
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -578,11 +582,54 @@ export default function Home() {
 
   const hasTools = Object.keys(state.tools).length > 0;
 
+  const handleDockSelectView = useCallback((view: string) => {
+    // Toggle behavior: clicking active view closes it
+    setActiveEncliviaView(prev => prev === view ? null : view);
+  }, []);
+
+  const handleDockStartSession = useCallback(() => {
+    setActiveEncliviaView(null);
+    playCommandOpen();
+    dispatch({ type: "OPEN_COMMAND_BAR", position: { x: window.innerWidth / 2, y: window.innerHeight / 2 }, initialKey: "" });
+  }, []);
+
   return (
     <div className="h-screen w-screen relative overflow-hidden"
       onMouseDown={(e) => { if (e.target === e.currentTarget) dispatch({ type: "SELECT_TOOL", id: "" }); }}>
 
+      {/* Background treatment: dot matrix + vignette (only when no tools) */}
+      {!hasTools && (
+        <>
+          <div className="fixed inset-0 z-0 pointer-events-none"
+            style={{
+              backgroundImage: "radial-gradient(circle, rgba(255,255,255,0.03) 1px, transparent 1px)",
+              backgroundSize: "24px 24px",
+            }} />
+          <div className="fixed inset-0 z-0 pointer-events-none"
+            style={{
+              background: "radial-gradient(ellipse at 50% 40%, transparent 0%, rgba(10,10,10,0.6) 50%, rgba(10,10,10,0.95) 100%)",
+            }} />
+        </>
+      )}
+
       <EmptyState ref={emptyStateRef} hasTools={hasTools} />
+      <EncliviaCockpit
+        hasTools={hasTools}
+        activeView={activeEncliviaView}
+        onStartSession={handleDockStartSession}
+        onViewChange={setActiveEncliviaView}
+        onPendingCountChange={setPendingCount}
+      />
+
+      {/* Enclivia dock — visible when no tools are open */}
+      {!hasTools && (
+        <EncliviaDock
+          activeView={activeEncliviaView}
+          pendingCount={pendingCount}
+          onSelectView={handleDockSelectView}
+          onStartSession={handleDockStartSession}
+        />
+      )}
 
       {/* Zoomable workspace */}
       <div style={{ transform: `scale(${zoom})`, transformOrigin: "center center", width: "100vw", height: "100vh", position: "absolute", inset: 0 }}>
@@ -598,7 +645,8 @@ export default function Home() {
         </AnimatePresence>
       </div>
 
-      {/* ━━━ Bottom toolbar ━━━ */}
+      {/* ━━━ Bottom toolbar (only when tools are open) ━━━ */}
+      {hasTools && (
       <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[9998] flex items-center gap-1 px-2 py-1.5 rounded-xl bg-[#111]/80 backdrop-blur-xl border border-white/[0.06] shadow-[0_4px_24px_rgba(0,0,0,0.5)]">
         <button onClick={() => setZoom(z => Math.min(3, z + 0.15))}
           className="w-7 h-7 flex items-center justify-center rounded-lg text-white/40 hover:text-white/70 hover:bg-white/[0.06] transition-colors text-sm font-light" title="Zoom in">+</button>
@@ -636,6 +684,7 @@ export default function Home() {
           ?
         </button>
       </div>
+      )}
 
       {/* ━━━ Help overlay ━━━ */}
       <AnimatePresence>

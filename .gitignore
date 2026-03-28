@@ -4,3 +4,23 @@ node_modules/
 .env.local
 .tool-cache.json
 *.tsbuildinfo
+.DS_Store
+
+# Deploy secrets (never commit)
+deploy/secrets.json
+deploy/secrets*.json
+
+# Firecrawl cache
+.firecrawl/
+
+# Playwright MCP artifacts
+.playwright-mcp/
+
+# Test screenshots
+test-screenshots/
+
+# Backend env & bytecode
+backend/.env
+**/__pycache__/
+*.pyc
+backend/.venv/
