@@ -1,6 +1,7 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 
 interface EncliviaDockProps {
   activeView: string | null;
@@ -69,21 +70,23 @@ function SessionIcon() {
 const DOCK_ITEMS: { key: string; label: string; Icon: React.FC }[] = [
   { key: "home", label: "Home", Icon: HomeIcon },
   { key: "vault", label: "Vault", Icon: VaultIcon },
-  { key: "state", label: "Mojo", Icon: MojoIcon },
+  { key: "state", label: "Mocho", Icon: MojoIcon },
   { key: "review", label: "Review", Icon: ReviewIcon },
   { key: "history", label: "History", Icon: HistoryIcon },
 ];
 
 export default function EncliviaDock({ activeView, pendingCount, onSelectView, onStartSession }: EncliviaDockProps) {
+  const [hoveredItem, setHoveredItem] = useState<string | null>(null);
+
   return (
     <motion.div
-      className="fixed bottom-6 left-0 right-0 mx-auto w-fit z-[9998] flex items-center gap-1 rounded-2xl px-4 py-3"
+      className="fixed bottom-6 left-0 right-0 mx-auto w-fit z-[9998] flex items-center gap-1 rounded-2xl px-3 py-2.5 dock-edge-highlight"
       style={{
-        background: "rgba(255,255,255,0.06)",
-        backdropFilter: "blur(40px)",
-        WebkitBackdropFilter: "blur(40px)",
+        background: "rgba(255,255,255,0.04)",
+        backdropFilter: "blur(20px)",
+        WebkitBackdropFilter: "blur(20px)",
         border: "1px solid rgba(255,255,255,0.08)",
-        boxShadow: "0 8px 32px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.06)",
+        boxShadow: "inset 0 1px 0 rgba(255,255,255,0.06), inset 0 -1px 0 rgba(255,255,255,0.02), 0 8px 32px rgba(0,0,0,0.4)",
       }}
       initial={{ opacity: 0, y: 30 }}
       animate={{ opacity: 1, y: 0 }}
@@ -91,35 +94,58 @@ export default function EncliviaDock({ activeView, pendingCount, onSelectView, o
     >
       {DOCK_ITEMS.map(({ key, label, Icon }) => {
         const isActive = activeView === key;
+        const isHovered = hoveredItem === key;
         return (
           <button
             key={key}
             onClick={() => onSelectView(key)}
-            className="relative flex flex-col items-center gap-1 group outline-none"
+            onMouseEnter={() => setHoveredItem(key)}
+            onMouseLeave={() => setHoveredItem(null)}
+            className="relative flex flex-col items-center gap-1 outline-none"
           >
+            {/* Tooltip */}
+            <AnimatePresence>
+              {isHovered && (
+                <motion.div
+                  className="absolute bottom-full mb-2 px-2.5 py-1 rounded-lg text-[11px] text-white/80 whitespace-nowrap pointer-events-none"
+                  style={{
+                    backdropFilter: "blur(12px)",
+                    WebkitBackdropFilter: "blur(12px)",
+                    background: "rgba(255,255,255,0.08)",
+                    border: "1px solid rgba(255,255,255,0.1)",
+                  }}
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 4 }}
+                  transition={{ duration: 0.15 }}
+                >
+                  {label}
+                </motion.div>
+              )}
+            </AnimatePresence>
+
             <div
-              className={`w-12 h-12 flex items-center justify-center rounded-xl transition-all duration-200 ${
+              className={[
+                "w-14 h-14 flex items-center justify-center rounded-xl transition-all duration-200 ease-out",
                 isActive
-                  ? "bg-white/[0.12] text-white/90 shadow-[0_0_12px_rgba(99,102,241,0.25)]"
-                  : "text-white/40 hover:text-white/70 hover:bg-white/[0.06]"
-              }`}
+                  ? "bg-indigo-500/15 text-indigo-400 shadow-[0_0_12px_rgba(99,102,241,0.2)]"
+                  : "bg-white/[0.06] text-white/40",
+                isHovered && !isActive && "bg-white/[0.10] text-white/80",
+                isHovered && isActive && "bg-indigo-500/15 text-indigo-400",
+              ].filter(Boolean).join(" ")}
               style={{
-                transform: "scale(1)",
-                transition: "transform 200ms ease, background 200ms ease, color 200ms ease",
+                transform: isHovered ? "scale(1.08) translateY(-2px)" : "scale(1) translateY(0)",
+                transition: "transform 200ms ease-out, background 200ms ease-out, color 200ms ease-out",
               }}
-              onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.transform = "scale(1.15)"; }}
-              onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.transform = "scale(1)"; }}
             >
               <Icon />
               {/* Pending badge for review */}
               {key === "review" && pendingCount > 0 && (
-                <span className="absolute top-0.5 right-0.5 flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-bold leading-none">
-                  {pendingCount}
-                </span>
+                <span className="w-2 h-2 rounded-full bg-red-500 absolute top-1 right-1" />
               )}
             </div>
             <span className={`text-[10px] leading-none transition-colors duration-200 ${
-              isActive ? "text-white/50" : "text-white/20 group-hover:text-white/40"
+              isActive ? "text-white/50" : isHovered ? "text-white/40" : "text-white/20"
             }`}>
               {label}
             </span>
@@ -133,17 +159,47 @@ export default function EncliviaDock({ activeView, pendingCount, onSelectView, o
       {/* New Session */}
       <button
         onClick={onStartSession}
-        className="relative flex flex-col items-center gap-1 group outline-none"
+        onMouseEnter={() => setHoveredItem("session")}
+        onMouseLeave={() => setHoveredItem(null)}
+        className="relative flex flex-col items-center gap-1 outline-none"
       >
+        {/* Tooltip */}
+        <AnimatePresence>
+          {hoveredItem === "session" && (
+            <motion.div
+              className="absolute bottom-full mb-2 px-2.5 py-1 rounded-lg text-[11px] text-white/80 whitespace-nowrap pointer-events-none"
+              style={{
+                backdropFilter: "blur(12px)",
+                WebkitBackdropFilter: "blur(12px)",
+                background: "rgba(255,255,255,0.08)",
+                border: "1px solid rgba(255,255,255,0.1)",
+              }}
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 4 }}
+              transition={{ duration: 0.15 }}
+            >
+              Session
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         <div
-          className="w-12 h-12 flex items-center justify-center rounded-xl text-indigo-400/70 hover:text-indigo-300 hover:bg-indigo-500/[0.1] transition-all duration-200"
-          style={{ transform: "scale(1)", transition: "transform 200ms ease, background 200ms ease, color 200ms ease" }}
-          onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.transform = "scale(1.15)"; }}
-          onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.transform = "scale(1)"; }}
+          className={[
+            "w-14 h-14 flex items-center justify-center rounded-xl transition-all duration-200 ease-out",
+            "bg-white/[0.06] text-white/40",
+            hoveredItem === "session" && "bg-white/[0.10] text-white/80",
+          ].filter(Boolean).join(" ")}
+          style={{
+            transform: hoveredItem === "session" ? "scale(1.08) translateY(-2px)" : "scale(1) translateY(0)",
+            transition: "transform 200ms ease-out, background 200ms ease-out, color 200ms ease-out",
+          }}
         >
           <SessionIcon />
         </div>
-        <span className="text-[10px] leading-none text-white/20 group-hover:text-white/40 transition-colors duration-200">
+        <span className={`text-[10px] leading-none transition-colors duration-200 ${
+          hoveredItem === "session" ? "text-white/40" : "text-white/20"
+        }`}>
           Session
         </span>
       </button>
