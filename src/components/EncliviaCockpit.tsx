@@ -11,6 +11,9 @@ import {
 } from "@/lib/mojo";
 import SessionView from "./SessionView";
 import ContextSidebar from "./ContextSidebar";
+import ContextTreemap from "./ContextTreemap";
+import ContextSunburst from "./ContextSunburst";
+import ContextVizToggle from "./ContextVizToggle";
 
 // ─── Animation constants ────────────────────────────
 const ENTER = { opacity: 0, y: 12 };
@@ -89,6 +92,7 @@ export default function EncliviaCockpit({ hasTools, activeView, onViewChange, on
   const [sessionContext, setSessionContext] = useState<ContextUsed | null>(null);
   const [sidebarVisible, setSidebarVisible] = useState(false);
   const [staleness, setStaleness] = useState<StalenessReport | null>(null);
+  const [vizMode, setVizMode] = useState<"treemap" | "sunburst">("treemap");
 
   useEffect(() => {
     let cancelled = false;
@@ -196,6 +200,31 @@ export default function EncliviaCockpit({ hasTools, activeView, onViewChange, on
       handleStartSession();
     }
   }, [activeView, activeSessionId, handleStartSession]);
+
+  // Poll /api/mojo every 10s while context view is active; refetch on tab re-focus
+  useEffect(() => {
+    if (activeView !== "context") return;
+
+    const interval = setInterval(() => {
+      loadMojo()
+        .then(data => { setMojo(data); setError(null); })
+        .catch(err => setError(err.message));
+    }, 10_000);
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        loadMojo()
+          .then(data => { setMojo(data); setError(null); })
+          .catch(err => setError(err.message));
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, [activeView]);
 
   if (loading) return (
     <div className="fixed inset-0 flex items-center justify-center z-10 pointer-events-none">
@@ -319,7 +348,7 @@ export default function EncliviaCockpit({ hasTools, activeView, onViewChange, on
           {activeView === "home" && <HomeView key="home" mojo={mojo} priorities={priorities} projects={projects} openQuestions={openQuestions} staleness={staleness} onNavigateReview={() => onViewChange("review")} />}
           {activeView === "vault" && <VaultView key="vault" vault={activeVault} onArchive={handleArchiveVault} />}
           {activeView === "state" && <StateView key="state" entries={mojo.state} onRemove={handleRemoveState} />}
-          {activeView === "context" && <ContextPlaceholderView key="context" />}
+          {activeView === "context" && <ContextView key="context" mojo={mojo} vizMode={vizMode} onVizModeChange={setVizMode} />}
           {activeView === "review" && <ReviewView key="review" mojo={mojo} onReviewChange={handleReviewChange} onRollbackChange={handleRollbackChange} onReviewRec={handleReviewRec} />}
           {activeView === "history" && <HistoryView key="history" />}
         </AnimatePresence>
@@ -730,14 +759,25 @@ function ReviewView({ mojo, onReviewChange, onRollbackChange, onReviewRec }: {
   );
 }
 
-// ─── Context Placeholder View ─────────────────────────
-function ContextPlaceholderView() {
+// ─── Context View ─────────────────────────────────────
+function ContextView({ mojo, vizMode, onVizModeChange }: {
+  mojo: MojoState;
+  vizMode: "treemap" | "sunburst";
+  onVizModeChange: (m: "treemap" | "sunburst") => void;
+}) {
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
       transition={{ duration: STAGGER_DURATION }}>
-      <Glass className="p-6">
-        <h3 className="text-lg text-white/80 font-medium mb-2">Context Visualization</h3>
-        <p className="text-sm text-white/70">Context map and relationship visualization coming soon.</p>
+      <Glass className="p-5">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-xs font-semibold text-white/40 uppercase tracking-wider">Context Visualization</h3>
+          <ContextVizToggle mode={vizMode} onChange={onVizModeChange} />
+        </div>
+        {vizMode === "treemap" ? (
+          <ContextTreemap state={mojo} className="h-[400px]" />
+        ) : (
+          <ContextSunburst state={mojo} className="h-[400px]" />
+        )}
       </Glass>
     </motion.div>
   );
