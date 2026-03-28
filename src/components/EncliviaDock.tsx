@@ -7,7 +7,6 @@ interface EncliviaDockProps {
   activeView: string | null;
   pendingCount: number;
   onSelectView: (view: string) => void;
-  onStartSession: () => void;
 }
 
 // ─── Inline SVG Icons ─────────────────────────────────
@@ -36,6 +35,19 @@ function MojoIcon() {
       <ellipse cx="10" cy="14" rx="7" ry="2.5" />
       <ellipse cx="10" cy="10" rx="7" ry="2.5" />
       <ellipse cx="10" cy="6" rx="7" ry="2.5" />
+    </svg>
+  );
+}
+
+function ContextIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="10" cy="4" r="2" />
+      <circle cx="5" cy="14" r="2" />
+      <circle cx="15" cy="14" r="2" />
+      <path d="M8.5 5.5L6.5 12.5" />
+      <path d="M11.5 5.5L13.5 12.5" />
+      <path d="M7 14H13" />
     </svg>
   );
 }
@@ -71,11 +83,13 @@ const DOCK_ITEMS: { key: string; label: string; Icon: React.FC }[] = [
   { key: "home", label: "Home", Icon: HomeIcon },
   { key: "vault", label: "Vault", Icon: VaultIcon },
   { key: "state", label: "Mocho", Icon: MojoIcon },
+  { key: "context", label: "Context", Icon: ContextIcon },
   { key: "review", label: "Review", Icon: ReviewIcon },
   { key: "history", label: "History", Icon: HistoryIcon },
+  { key: "session", label: "Session", Icon: SessionIcon },
 ];
 
-export default function EncliviaDock({ activeView, pendingCount, onSelectView, onStartSession }: EncliviaDockProps) {
+export default function EncliviaDock({ activeView, pendingCount, onSelectView }: EncliviaDockProps) {
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
 
   return (
@@ -152,57 +166,6 @@ export default function EncliviaDock({ activeView, pendingCount, onSelectView, o
           </button>
         );
       })}
-
-      {/* Separator */}
-      <div className="w-px h-10 bg-white/[0.08] mx-2 self-center" />
-
-      {/* New Session */}
-      <button
-        onClick={onStartSession}
-        onMouseEnter={() => setHoveredItem("session")}
-        onMouseLeave={() => setHoveredItem(null)}
-        className="relative flex flex-col items-center gap-1 outline-none"
-      >
-        {/* Tooltip */}
-        <AnimatePresence>
-          {hoveredItem === "session" && (
-            <motion.div
-              className="absolute bottom-full mb-2 px-2.5 py-1 rounded-lg text-[11px] text-white/80 whitespace-nowrap pointer-events-none"
-              style={{
-                backdropFilter: "blur(12px)",
-                WebkitBackdropFilter: "blur(12px)",
-                background: "rgba(255,255,255,0.08)",
-                border: "1px solid rgba(255,255,255,0.1)",
-              }}
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 4 }}
-              transition={{ duration: 0.15 }}
-            >
-              Session
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        <div
-          className={[
-            "w-14 h-14 flex items-center justify-center rounded-xl transition-all duration-200 ease-out",
-            "bg-white/[0.06] text-white/40",
-            hoveredItem === "session" && "bg-white/[0.10] text-white/80",
-          ].filter(Boolean).join(" ")}
-          style={{
-            transform: hoveredItem === "session" ? "scale(1.08) translateY(-2px)" : "scale(1) translateY(0)",
-            transition: "transform 200ms ease-out, background 200ms ease-out, color 200ms ease-out",
-          }}
-        >
-          <SessionIcon />
-        </div>
-        <span className={`text-[10px] leading-none transition-colors duration-200 ${
-          hoveredItem === "session" ? "text-white/40" : "text-white/20"
-        }`}>
-          Session
-        </span>
-      </button>
     </motion.div>
   );
 }

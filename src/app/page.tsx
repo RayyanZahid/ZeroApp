@@ -587,12 +587,6 @@ export default function Home() {
     setActiveEncliviaView(prev => prev === view ? null : view);
   }, []);
 
-  const handleDockStartSession = useCallback(() => {
-    setActiveEncliviaView(null);
-    playCommandOpen();
-    dispatch({ type: "OPEN_COMMAND_BAR", position: { x: window.innerWidth / 2, y: window.innerHeight / 2 }, initialKey: "" });
-  }, []);
-
   return (
     <div className="h-screen w-screen relative overflow-hidden"
       onMouseDown={(e) => { if (e.target === e.currentTarget) dispatch({ type: "SELECT_TOOL", id: "" }); }}>
@@ -616,7 +610,6 @@ export default function Home() {
       <EncliviaCockpit
         hasTools={hasTools}
         activeView={activeEncliviaView}
-        onStartSession={handleDockStartSession}
         onViewChange={setActiveEncliviaView}
         onPendingCountChange={setPendingCount}
       />
@@ -627,7 +620,6 @@ export default function Home() {
           activeView={activeEncliviaView}
           pendingCount={pendingCount}
           onSelectView={handleDockSelectView}
-          onStartSession={handleDockStartSession}
         />
       )}
 

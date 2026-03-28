@@ -72,12 +72,11 @@ function relativeTime(dateStr: string): string {
 interface EncliviaCockpitProps {
   hasTools: boolean;
   activeView: string | null; // null = show greeting only
-  onStartSession: () => void;
   onViewChange: (view: string | null) => void;
   onPendingCountChange?: (count: number) => void;
 }
 
-export default function EncliviaCockpit({ hasTools, activeView, onStartSession, onViewChange, onPendingCountChange }: EncliviaCockpitProps) {
+export default function EncliviaCockpit({ hasTools, activeView, onViewChange, onPendingCountChange }: EncliviaCockpitProps) {
   const [mojo, setMojo] = useState<MojoState | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -191,6 +190,13 @@ export default function EncliviaCockpit({ hasTools, activeView, onStartSession, 
     onPendingCountChange?.(pendingCount);
   }, [pendingCount, onPendingCountChange]);
 
+  // Auto-start session when navigated to "session" view from dock
+  useEffect(() => {
+    if (activeView === "session" && !activeSessionId) {
+      handleStartSession();
+    }
+  }, [activeView, activeSessionId, handleStartSession]);
+
   if (loading) return (
     <div className="fixed inset-0 flex items-center justify-center z-10 pointer-events-none">
       <div className="text-white/20 text-sm animate-pulse">Loading Enclivia...</div>
@@ -290,6 +296,7 @@ export default function EncliviaCockpit({ hasTools, activeView, onStartSession, 
           {activeView === "home" && <HomeView key="home" mojo={mojo} priorities={priorities} projects={projects} openQuestions={openQuestions} staleness={staleness} onNavigateReview={() => onViewChange("review")} />}
           {activeView === "vault" && <VaultView key="vault" vault={activeVault} onArchive={handleArchiveVault} />}
           {activeView === "state" && <StateView key="state" entries={mojo.state} onRemove={handleRemoveState} />}
+          {activeView === "context" && <ContextPlaceholderView key="context" />}
           {activeView === "review" && <ReviewView key="review" mojo={mojo} onReviewChange={handleReviewChange} onRollbackChange={handleRollbackChange} onReviewRec={handleReviewRec} />}
           {activeView === "history" && <HistoryView key="history" />}
         </AnimatePresence>
@@ -677,6 +684,18 @@ function ReviewView({ mojo, onReviewChange, onRollbackChange, onReviewRec }: {
           No state changes to review yet. Start a work session to generate updates.
         </div>
       )}
+    </motion.div>
+  );
+}
+
+// ─── Context Placeholder View ─────────────────────────
+function ContextPlaceholderView() {
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      <Glass className="p-6">
+        <h3 className="text-lg text-white/80 font-medium mb-2">Context Visualization</h3>
+        <p className="text-sm text-white/30">Context map and relationship visualization coming soon.</p>
+      </Glass>
     </motion.div>
   );
 }
