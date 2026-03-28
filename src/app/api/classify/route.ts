@@ -9,7 +9,6 @@ export async function POST(req: Request) {
     // Check cache first — instant return if we've generated this before
     const cached = cacheGet(prompt);
     if (cached) {
-      console.log(`[cache hit] "${prompt}" → ${cached.toolType}`);
       return NextResponse.json({
         mode: "create",
         toolType: cached.toolType,
