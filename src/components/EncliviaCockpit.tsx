@@ -12,6 +12,11 @@ import {
 import SessionView from "./SessionView";
 import ContextSidebar from "./ContextSidebar";
 
+// ─── Animation constants ────────────────────────────
+const ENTER = { opacity: 0, y: 12 };
+const VISIBLE = { opacity: 1, y: 0 };
+const STAGGER_DURATION = 0.2;
+
 // ─── Glass Effect ────────────────────────────────────
 function Glass({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
@@ -47,7 +52,7 @@ const CATEGORY_COLORS: Record<string, string> = {
 function Badge({ category }: { category: string }) {
   const colors = CATEGORY_COLORS[category] || CATEGORY_COLORS.note;
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-medium border ${colors}`}>
+    <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border ${colors}`}>
       {category.replace("-", " ")}
     </span>
   );
@@ -71,7 +76,7 @@ function relativeTime(dateStr: string): string {
 // ─── Main Component ──────────────────────────────────
 interface EncliviaCockpitProps {
   hasTools: boolean;
-  activeView: string | null; // null = show greeting only
+  activeView: string | null;
   onViewChange: (view: string | null) => void;
   onPendingCountChange?: (count: number) => void;
 }
@@ -85,7 +90,6 @@ export default function EncliviaCockpit({ hasTools, activeView, onViewChange, on
   const [sidebarVisible, setSidebarVisible] = useState(false);
   const [staleness, setStaleness] = useState<StalenessReport | null>(null);
 
-  // Async init
   useEffect(() => {
     let cancelled = false;
     loadMojo()
@@ -98,12 +102,10 @@ export default function EncliviaCockpit({ hasTools, activeView, onViewChange, on
     return () => { cancelled = true; };
   }, []);
 
-  // Refetch helper
   const refetch = useCallback(() => {
     loadMojo().then(setMojo).catch(err => setError(err.message));
   }, []);
 
-  // Async handlers
   const handleArchiveVault = useCallback(async (itemId: string) => {
     if (!mojo) return;
     setMojo({ ...mojo, vault: mojo.vault.map(v => v.id === itemId ? { ...v, archived: true, updatedAt: new Date().toISOString() } : v) });
@@ -185,12 +187,10 @@ export default function EncliviaCockpit({ hasTools, activeView, onViewChange, on
 
   const pendingCount = pendingChanges.length;
 
-  // Report pending count to parent for dock badge
   useEffect(() => {
     onPendingCountChange?.(pendingCount);
   }, [pendingCount, onPendingCountChange]);
 
-  // Auto-start session when navigated to "session" view from dock
   useEffect(() => {
     if (activeView === "session" && !activeSessionId) {
       handleStartSession();
@@ -242,22 +242,45 @@ export default function EncliviaCockpit({ hasTools, activeView, onViewChange, on
     );
   }
 
-  // ─── No view selected: greeting only (centered upper half) ───
+  // ─── No view selected: glass greeting card (centered upper half) ───
   if (activeView === null) {
     return (
-      <div className="fixed inset-0 z-10 flex flex-col items-center justify-center pointer-events-none" style={{ paddingBottom: "120px" }}>
-        <motion.div className="text-center px-6"
-          initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.1 }}>
-          <h1 className="text-4xl font-semibold text-white/90 mb-2">{greeting}</h1>
-          <p className="text-sm text-white/30">
-            Enclivia &middot; {activeVault.length} vault items &middot; {mojo.state.length} state entries
-            {pendingCount > 0 && <span className="text-amber-400/60"> &middot; {pendingCount} pending</span>}
-          </p>
+      <div className="fixed inset-0 z-10 flex flex-col items-center justify-center cockpit-bg pointer-events-none"
+        style={{ paddingBottom: "120px" }}>
+        <motion.div
+          className="pointer-events-auto w-full max-w-md px-6"
+          initial={ENTER}
+          animate={VISIBLE}
+          transition={{ duration: STAGGER_DURATION, ease: "easeOut" }}
+        >
+          <Glass className="p-8 text-center">
+            <h1 className="text-2xl font-semibold text-white/90 mb-2">{greeting}</h1>
+            <p className="text-xs text-white/40 mb-6">
+              {activeVault.length} vault items &middot; {mojo.state.length} state entries
+              {pendingCount > 0 && (
+                <span className="text-amber-400/60"> &middot; {pendingCount} pending</span>
+              )}
+            </p>
+            {pendingCount > 0 ? (
+              <button
+                onClick={() => onViewChange("review")}
+                className="px-5 py-2 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/25 text-sm text-indigo-300/90 font-medium transition-all"
+              >
+                Review {pendingCount} pending {pendingCount === 1 ? "change" : "changes"}
+              </button>
+            ) : (
+              <button
+                onClick={() => onViewChange("home")}
+                className="px-5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.10] border border-white/[0.08] text-sm text-white/60 font-medium transition-all"
+              >
+                Open cockpit
+              </button>
+            )}
+          </Glass>
         </motion.div>
 
-        {/* Reset button */}
         <button onClick={handleReset}
-          className="fixed bottom-20 right-4 text-[10px] text-white/15 hover:text-white/40 transition-colors pointer-events-auto">
+          className="fixed bottom-20 right-4 text-xs text-white/15 hover:text-white/40 transition-colors pointer-events-auto">
           reset state
         </button>
       </div>
@@ -266,32 +289,32 @@ export default function EncliviaCockpit({ hasTools, activeView, onViewChange, on
 
   // ─── View is active: show back button + smaller greeting + view content ───
   return (
-    <div className="fixed inset-0 z-10 flex flex-col items-center overflow-y-auto pb-32 pt-8">
+    <div className="fixed inset-0 z-10 flex flex-col items-center overflow-y-auto pb-32 pt-8 min-h-screen cockpit-bg">
       {/* Back button */}
       <motion.button
         onClick={() => onViewChange(null)}
         className="absolute top-6 left-6 flex items-center gap-1.5 text-white/30 hover:text-white/60 transition-colors z-20"
-        initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3 }}
+        initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: STAGGER_DURATION, delay: 0 }}
       >
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
           <path d="M10 12L6 8l4-4" />
         </svg>
-        <span className="text-[11px] font-medium">Back</span>
+        <span className="text-xs font-medium">Back</span>
       </motion.button>
 
       {/* Compact greeting */}
       <motion.div className="text-center mb-6 px-6"
-        initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.05 }}>
-        <h1 className="text-xl font-semibold text-white/80 mb-0.5">{greeting}</h1>
-        <p className="text-[11px] text-white/25">
+        initial={ENTER} animate={VISIBLE} transition={{ duration: STAGGER_DURATION, delay: 0.05 }}>
+        <h1 className="text-2xl font-semibold text-white/90 mb-0.5">{greeting}</h1>
+        <p className="text-xs text-white/40">
           {activeVault.length} vault &middot; {mojo.state.length} state
           {pendingCount > 0 && <span className="text-amber-400/50"> &middot; {pendingCount} pending</span>}
         </p>
       </motion.div>
 
       {/* View content with enter animation */}
-      <motion.div className="w-full max-w-2xl px-6"
-        initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.1 }}>
+      <motion.div className="w-full px-6 lg:px-12"
+        initial={ENTER} animate={VISIBLE} transition={{ duration: STAGGER_DURATION, delay: 0.1 }}>
         <AnimatePresence mode="wait">
           {activeView === "home" && <HomeView key="home" mojo={mojo} priorities={priorities} projects={projects} openQuestions={openQuestions} staleness={staleness} onNavigateReview={() => onViewChange("review")} />}
           {activeView === "vault" && <VaultView key="vault" vault={activeVault} onArchive={handleArchiveVault} />}
@@ -304,7 +327,7 @@ export default function EncliviaCockpit({ hasTools, activeView, onViewChange, on
 
       {/* Reset button */}
       <button onClick={handleReset}
-        className="fixed bottom-20 right-4 text-[10px] text-white/15 hover:text-white/40 transition-colors">
+        className="fixed bottom-20 right-4 text-xs text-white/15 hover:text-white/40 transition-colors">
         reset state
       </button>
     </div>
@@ -320,113 +343,129 @@ function HomeView({ mojo, priorities, projects, openQuestions, staleness, onNavi
   const totalStale = (staleness?.decayed_entries ?? 0) + (staleness?.flagged_vault_items ?? 0);
 
   return (
-    <motion.div className="space-y-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-      {/* Staleness alert */}
-      {totalStale > 0 && (
-        <button onClick={onNavigateReview} className="w-full text-left">
+    <motion.div className="grid grid-cols-1 lg:grid-cols-[3fr_2fr] gap-6"
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+      transition={{ duration: STAGGER_DURATION, delay: 0.15 }}>
+      {/* Primary column */}
+      <div className="space-y-4">
+        {/* Staleness alert */}
+        {totalStale > 0 && (
+          <motion.div initial={ENTER} animate={VISIBLE} transition={{ duration: STAGGER_DURATION, delay: 0 }}>
+            <button onClick={onNavigateReview} className="w-full text-left">
+              <Glass>
+                <div className="p-4 flex items-center gap-3">
+                  <div className="w-2 h-2 rounded-full bg-amber-400 shrink-0 animate-pulse" />
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm text-amber-300/80 font-medium">
+                      {totalStale} {totalStale === 1 ? "item needs" : "items need"} review due to staleness
+                    </div>
+                    <div className="text-xs text-white/40 mt-0.5">
+                      {staleness!.decayed_entries > 0 && `${staleness!.decayed_entries} state ${staleness!.decayed_entries === 1 ? "entry" : "entries"} with decayed confidence`}
+                      {staleness!.decayed_entries > 0 && staleness!.flagged_vault_items > 0 && " · "}
+                      {staleness!.flagged_vault_items > 0 && `${staleness!.flagged_vault_items} vault ${staleness!.flagged_vault_items === 1 ? "item" : "items"} possibly outdated`}
+                    </div>
+                  </div>
+                  <span className="text-xs text-amber-400/50 shrink-0">Review</span>
+                </div>
+              </Glass>
+            </button>
+          </motion.div>
+        )}
+
+        {/* Priorities */}
+        <motion.div initial={ENTER} animate={VISIBLE} transition={{ duration: STAGGER_DURATION, delay: 0.05 }}>
           <Glass>
-            <div className="p-4 flex items-center gap-3">
-              <div className="w-2 h-2 rounded-full bg-amber-400 shrink-0 animate-pulse" />
-              <div className="flex-1 min-w-0">
-                <div className="text-[13px] text-amber-300/80 font-medium">
-                  {totalStale} {totalStale === 1 ? "item needs" : "items need"} review due to staleness
-                </div>
-                <div className="text-[11px] text-white/30 mt-0.5">
-                  {staleness!.decayed_entries > 0 && `${staleness!.decayed_entries} state ${staleness!.decayed_entries === 1 ? "entry" : "entries"} with decayed confidence`}
-                  {staleness!.decayed_entries > 0 && staleness!.flagged_vault_items > 0 && " · "}
-                  {staleness!.flagged_vault_items > 0 && `${staleness!.flagged_vault_items} vault ${staleness!.flagged_vault_items === 1 ? "item" : "items"} possibly outdated`}
-                </div>
+            <div className="p-5">
+              <h3 className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-3">Priorities</h3>
+              <div className="space-y-2.5">
+                {priorities.map(p => (
+                  <div key={p.id} className="flex items-start gap-2.5">
+                    <ConfidenceDot confidence={p.confidence} />
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm text-white/70 font-medium">{p.title}</div>
+                      <div className="text-xs text-white/40 mt-0.5">{p.detail}</div>
+                    </div>
+                  </div>
+                ))}
               </div>
-              <span className="text-[10px] text-amber-400/50 shrink-0">Review</span>
             </div>
           </Glass>
-        </button>
-      )}
+        </motion.div>
 
-      {/* Priorities */}
-      <Glass>
-        <div className="p-5">
-          <h3 className="text-[11px] font-semibold text-white/40 uppercase tracking-wider mb-3">Priorities</h3>
-          <div className="space-y-2.5">
-            {priorities.map(p => (
-              <div key={p.id} className="flex items-start gap-2.5">
-                <ConfidenceDot confidence={p.confidence} />
-                <div className="flex-1 min-w-0">
-                  <div className="text-[13px] text-white/80 font-medium">{p.title}</div>
-                  <div className="text-[11px] text-white/30 mt-0.5">{p.detail}</div>
+        {/* Active Projects + Open Questions side by side */}
+        <motion.div initial={ENTER} animate={VISIBLE} transition={{ duration: STAGGER_DURATION, delay: 0.1 }}>
+          <div className="grid grid-cols-2 gap-4">
+            <Glass>
+              <div className="p-5">
+                <h3 className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-3">Active Projects</h3>
+                <div className="space-y-2">
+                  {projects.map(p => (
+                    <div key={p.id} className="flex items-start gap-2">
+                      <div className="w-1.5 h-1.5 rounded-full bg-indigo-400 shrink-0 mt-1.5" />
+                      <div>
+                        <div className="text-sm text-white/70 font-medium">{p.title}</div>
+                        <div className="text-xs text-white/40 mt-0.5">{p.detail}</div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
-            ))}
-          </div>
-        </div>
-      </Glass>
-
-      {/* Active Projects + Open Questions side by side */}
-      <div className="grid grid-cols-2 gap-4">
-        <Glass>
-          <div className="p-5">
-            <h3 className="text-[11px] font-semibold text-white/40 uppercase tracking-wider mb-3">Active Projects</h3>
-            <div className="space-y-2">
-              {projects.map(p => (
-                <div key={p.id} className="flex items-start gap-2">
-                  <div className="w-1.5 h-1.5 rounded-full bg-indigo-400 shrink-0 mt-1.5" />
-                  <div>
-                    <div className="text-[12px] text-white/70 font-medium">{p.title}</div>
-                    <div className="text-[10px] text-white/25 mt-0.5">{p.detail}</div>
-                  </div>
+            </Glass>
+            <Glass>
+              <div className="p-5">
+                <h3 className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-3">Open Questions</h3>
+                <div className="space-y-2">
+                  {openQuestions.map(q => (
+                    <div key={q.id} className="flex items-start gap-2">
+                      <span className="text-cyan-400/50 text-xs mt-0.5 shrink-0">?</span>
+                      <div className="text-sm text-white/70">{q.title}</div>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              </div>
+            </Glass>
           </div>
-        </Glass>
-        <Glass>
-          <div className="p-5">
-            <h3 className="text-[11px] font-semibold text-white/40 uppercase tracking-wider mb-3">Open Questions</h3>
-            <div className="space-y-2">
-              {openQuestions.map(q => (
-                <div key={q.id} className="flex items-start gap-2">
-                  <span className="text-cyan-400/50 text-[11px] mt-0.5 shrink-0">?</span>
-                  <div className="text-[12px] text-white/50">{q.title}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </Glass>
+        </motion.div>
       </div>
 
-      {/* Recommendations */}
-      <Glass>
-        <div className="p-5">
-          <h3 className="text-[11px] font-semibold text-white/40 uppercase tracking-wider mb-3">Recommended Next Actions</h3>
-          <div className="space-y-3">
-            {mojo.recommendations.filter(r => r.status === "pending").map((rec, i) => (
-              <div key={rec.id} className="group">
-                <div className="flex items-start gap-2.5">
-                  <span className="text-[11px] text-indigo-400/60 font-mono mt-0.5 shrink-0">{i + 1}.</span>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-[13px] text-white/80 font-medium">{rec.action}</div>
-                    <div className="text-[11px] text-white/30 mt-1">{rec.rationale}</div>
-                    {rec.uncertainty && (
-                      <div className="text-[10px] text-amber-400/40 mt-1 flex items-center gap-1">
-                        <span className="text-amber-400/50">!</span> {rec.uncertainty}
+      {/* Secondary column */}
+      <div className="space-y-4">
+        {/* Recommendations */}
+        <motion.div initial={ENTER} animate={VISIBLE} transition={{ duration: STAGGER_DURATION, delay: 0.15 }}>
+          <Glass>
+            <div className="p-5">
+              <h3 className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-3">Recommended Next Actions</h3>
+              <div className="space-y-3">
+                {mojo.recommendations.filter(r => r.status === "pending").map((rec, i) => (
+                  <div key={rec.id} className="group">
+                    <div className="flex items-start gap-2.5">
+                      <span className="text-xs text-indigo-400/60 font-mono mt-0.5 shrink-0">{i + 1}.</span>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm text-white/70 font-medium">{rec.action}</div>
+                        <div className="text-xs text-white/40 mt-1">{rec.rationale}</div>
+                        {rec.uncertainty && (
+                          <div className="text-xs text-amber-400/40 mt-1 flex items-center gap-1">
+                            <span className="text-amber-400/50">!</span> {rec.uncertainty}
+                          </div>
+                        )}
+                        {rec.contextRefs && rec.contextRefs.length > 0 && (
+                          <div className="flex flex-wrap gap-1 mt-1.5">
+                            {rec.contextRefs.map((ref, j) => (
+                              <span key={j} className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-zinc-700/60 text-xs text-white/40 leading-tight">
+                                {ref}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </div>
-                    )}
-                    {rec.contextRefs && rec.contextRefs.length > 0 && (
-                      <div className="flex flex-wrap gap-1 mt-1.5">
-                        {rec.contextRefs.map((ref, j) => (
-                          <span key={j} className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-zinc-700/60 text-[10px] text-white/40 leading-tight">
-                            {ref}
-                          </span>
-                        ))}
-                      </div>
-                    )}
+                    </div>
                   </div>
-                </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </div>
-      </Glass>
+            </div>
+          </Glass>
+        </motion.div>
+      </div>
     </motion.div>
   );
 }
@@ -438,12 +477,13 @@ function VaultView({ vault, onArchive }: { vault: VaultItem[]; onArchive: (id: s
   const filtered = filter === "all" ? vault : vault.filter(v => v.category === filter);
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+      transition={{ duration: STAGGER_DURATION }}>
       {/* Filter pills */}
       <div className="flex flex-wrap gap-1.5 mb-4">
         {categories.map(cat => (
           <button key={cat} onClick={() => setFilter(cat)}
-            className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all ${
+            className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
               filter === cat ? "bg-white/[0.1] text-white/80" : "text-white/30 hover:text-white/50 hover:bg-white/[0.04]"
             }`}>
             {cat === "all" ? "All" : cat}
@@ -458,22 +498,22 @@ function VaultView({ vault, onArchive }: { vault: VaultItem[]; onArchive: (id: s
               <div className="flex items-center gap-2 mb-1.5">
                 <Badge category={item.category} />
                 {item.importance === "critical" && (
-                  <span className="text-[9px] text-red-400/60 font-medium uppercase tracking-wider">critical</span>
+                  <span className="text-xs text-red-400/60 font-medium uppercase tracking-wider">critical</span>
                 )}
-                <span className="ml-auto text-[10px] text-white/20">{relativeTime(item.updatedAt)}</span>
+                <span className="ml-auto text-xs text-white/40">{relativeTime(item.updatedAt)}</span>
               </div>
-              <div className="text-[13px] text-white/80 font-medium mb-1">{item.title}</div>
-              <div className="text-[11px] text-white/35 leading-relaxed">{item.body}</div>
+              <div className="text-sm text-white/70 font-medium mb-1">{item.title}</div>
+              <div className="text-xs text-white/40 leading-relaxed">{item.body}</div>
               <div className="flex gap-2 mt-3 opacity-0 group-hover:opacity-100 transition-opacity">
                 <button onClick={() => onArchive(item.id)}
-                  className="text-[10px] text-white/25 hover:text-white/50 transition-colors">archive</button>
+                  className="text-xs text-white/40 hover:text-white/60 transition-colors">archive</button>
               </div>
             </div>
           </Glass>
         ))}
       </div>
 
-      <p className="text-center text-[11px] text-white/15 mt-6">
+      <p className="text-center text-xs text-white/40 mt-6">
         {vault.length} items in vault &middot; {vault.filter(v => v.importance === "critical").length} critical
       </p>
     </motion.div>
@@ -493,9 +533,10 @@ function StateView({ entries, onRemove }: { entries: StateEntry[]; onRemove: (id
   const categoryOrder = ["priority", "project", "constraint", "assumption", "open-question", "preference"];
 
   return (
-    <motion.div className="space-y-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+    <motion.div className="space-y-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+      transition={{ duration: STAGGER_DURATION }}>
       <div className="flex items-center justify-between mb-2">
-        <p className="text-[11px] text-white/25">Structured state &middot; what the system currently believes is relevant</p>
+        <p className="text-xs text-white/40">Structured state &middot; what the system currently believes is relevant</p>
       </div>
 
       {categoryOrder.filter(cat => grouped[cat]).map(cat => (
@@ -503,7 +544,7 @@ function StateView({ entries, onRemove }: { entries: StateEntry[]; onRemove: (id
           <div className="p-4">
             <div className="flex items-center gap-2 mb-3">
               <Badge category={cat} />
-              <span className="text-[10px] text-white/20">{grouped[cat].length} entries</span>
+              <span className="text-xs text-white/40">{grouped[cat].length} entries</span>
             </div>
             <div className="space-y-2.5">
               {grouped[cat].map(entry => (
@@ -511,21 +552,21 @@ function StateView({ entries, onRemove }: { entries: StateEntry[]; onRemove: (id
                   <ConfidenceDot confidence={entry.confidence} />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-[12px] text-white/70 font-medium">{entry.title}</span>
+                      <span className="text-sm text-white/70 font-medium">{entry.title}</span>
                       {entry.source === "inferred" && (
-                        <span className="text-[9px] text-violet-400/40 font-medium">inferred</span>
+                        <span className="text-xs text-violet-400/40 font-medium">inferred</span>
                       )}
                       {entry.confidence === "low" && (
-                        <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/20 text-[9px] text-amber-400/70 font-medium">
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/20 text-xs text-amber-400/70 font-medium">
                           stale
                         </span>
                       )}
                     </div>
-                    <div className="text-[11px] text-white/30 mt-0.5">{entry.detail}</div>
-                    <div className="text-[10px] text-white/15 mt-0.5">updated {relativeTime(entry.updatedAt)}</div>
+                    <div className="text-xs text-white/40 mt-0.5">{entry.detail}</div>
+                    <div className="text-xs text-white/40 mt-0.5">updated {relativeTime(entry.updatedAt)}</div>
                   </div>
                   <button onClick={() => onRemove(entry.id)}
-                    className="opacity-0 group-hover:opacity-100 text-[10px] text-red-400/40 hover:text-red-400/70 transition-all shrink-0">
+                    className="opacity-0 group-hover:opacity-100 text-xs text-red-400/40 hover:text-red-400/70 transition-all shrink-0">
                     remove
                   </button>
                 </div>
@@ -551,12 +592,13 @@ function ReviewView({ mojo, onReviewChange, onRollbackChange, onReviewRec }: {
   const rejected = mojo.changes.filter(c => c.accepted === false);
 
   return (
-    <motion.div className="space-y-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+    <motion.div className="space-y-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+      transition={{ duration: STAGGER_DURATION }}>
       {/* Pending */}
       {pending.length > 0 && (
         <Glass>
           <div className="p-5">
-            <h3 className="text-[11px] font-semibold text-amber-400/60 uppercase tracking-wider mb-3">Pending Review</h3>
+            <h3 className="text-xs font-semibold text-amber-400/60 uppercase tracking-wider mb-3">Pending Review</h3>
             <div className="space-y-3">
               {pending.map(change => (
                 <div key={change.id} className="flex items-start gap-3">
@@ -564,20 +606,20 @@ function ReviewView({ mojo, onReviewChange, onRollbackChange, onReviewRec }: {
                     change.type === "added" ? "bg-emerald-400" : change.type === "updated" ? "bg-amber-400" : "bg-red-400"
                   }`} />
                   <div className="flex-1 min-w-0">
-                    <div className="text-[12px] text-white/70 font-medium">{change.entryTitle}</div>
-                    <div className="text-[11px] text-white/30 mt-0.5">{change.description}</div>
+                    <div className="text-sm text-white/70 font-medium">{change.entryTitle}</div>
+                    <div className="text-xs text-white/40 mt-0.5">{change.description}</div>
                     <div className="flex gap-2 mt-2">
                       <button onClick={() => onReviewChange(change.id, true)}
-                        className="px-3 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-emerald-400/70 text-[10px] font-medium transition-all">
+                        className="px-3 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-emerald-400/70 text-xs font-medium transition-all">
                         Accept
                       </button>
                       <button onClick={() => onReviewChange(change.id, false)}
-                        className="px-3 py-1 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400/70 text-[10px] font-medium transition-all">
+                        className="px-3 py-1 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400/70 text-xs font-medium transition-all">
                         Reject
                       </button>
                     </div>
                   </div>
-                  <span className="text-[10px] text-white/15 shrink-0">{relativeTime(change.timestamp)}</span>
+                  <span className="text-xs text-white/40 shrink-0">{relativeTime(change.timestamp)}</span>
                 </div>
               ))}
             </div>
@@ -588,7 +630,7 @@ function ReviewView({ mojo, onReviewChange, onRollbackChange, onReviewRec }: {
       {/* Recommendations */}
       <Glass>
         <div className="p-5">
-          <h3 className="text-[11px] font-semibold text-white/40 uppercase tracking-wider mb-3">Recommendations</h3>
+          <h3 className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-3">Recommendations</h3>
           <div className="space-y-3">
             {mojo.recommendations.map(rec => (
               <div key={rec.id} className="flex items-start gap-3 group">
@@ -596,13 +638,13 @@ function ReviewView({ mojo, onReviewChange, onRollbackChange, onReviewRec }: {
                   rec.status === "accepted" ? "bg-emerald-400" : rec.status === "rejected" ? "bg-red-400" : "bg-white/20"
                 }`} />
                 <div className="flex-1 min-w-0">
-                  <div className={`text-[12px] font-medium ${rec.status === "rejected" ? "text-white/30 line-through" : "text-white/70"}`}>
+                  <div className={`text-sm font-medium ${rec.status === "rejected" ? "text-white/30 line-through" : "text-white/70"}`}>
                     {rec.action}
                   </div>
                   {rec.contextRefs && rec.contextRefs.length > 0 && (
                     <div className="flex flex-wrap gap-1 mt-1">
                       {rec.contextRefs.map((ref, j) => (
-                        <span key={j} className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-zinc-700/60 text-[10px] text-white/40 leading-tight">
+                        <span key={j} className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-zinc-700/60 text-xs text-white/40 leading-tight">
                           {ref}
                         </span>
                       ))}
@@ -611,17 +653,17 @@ function ReviewView({ mojo, onReviewChange, onRollbackChange, onReviewRec }: {
                   {rec.status === "pending" && (
                     <div className="flex gap-2 mt-2">
                       <button onClick={() => onReviewRec(rec.id, "accepted")}
-                        className="px-2.5 py-0.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-emerald-400/60 text-[10px] font-medium transition-all">
+                        className="px-2.5 py-0.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-emerald-400/60 text-xs font-medium transition-all">
                         Accept
                       </button>
                       <button onClick={() => onReviewRec(rec.id, "rejected")}
-                        className="px-2.5 py-0.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400/60 text-[10px] font-medium transition-all">
+                        className="px-2.5 py-0.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400/60 text-xs font-medium transition-all">
                         Reject
                       </button>
                     </div>
                   )}
                 </div>
-                <span className="text-[9px] text-white/15 shrink-0 uppercase">{rec.status}</span>
+                <span className="text-xs text-white/40 shrink-0 uppercase">{rec.status}</span>
               </div>
             ))}
           </div>
@@ -632,7 +674,7 @@ function ReviewView({ mojo, onReviewChange, onRollbackChange, onReviewRec }: {
       {applied.length > 0 && (
         <Glass>
           <div className="p-5">
-            <h3 className="text-[11px] font-semibold text-emerald-400/60 uppercase tracking-wider mb-3">Applied</h3>
+            <h3 className="text-xs font-semibold text-emerald-400/60 uppercase tracking-wider mb-3">Applied</h3>
             <div className="space-y-3">
               {applied.sort((a, b) => new Date(b.appliedAt || 0).getTime() - new Date(a.appliedAt || 0).getTime()).map(change => (
                 <div key={change.id} className="flex items-start gap-3">
@@ -640,19 +682,19 @@ function ReviewView({ mojo, onReviewChange, onRollbackChange, onReviewRec }: {
                     change.type === "added" ? "bg-emerald-400/60" : change.type === "updated" ? "bg-amber-400/60" : "bg-red-400/60"
                   }`} />
                   <div className="flex-1 min-w-0">
-                    <div className="text-[12px] text-white/60 font-medium">{change.entryTitle}</div>
-                    <div className="text-[11px] text-white/25 mt-0.5">{change.description}</div>
+                    <div className="text-sm text-white/70 font-medium">{change.entryTitle}</div>
+                    <div className="text-xs text-white/40 mt-0.5">{change.description}</div>
                     {change.appliedAt && (
-                      <div className="text-[10px] text-white/15 mt-0.5">
+                      <div className="text-xs text-white/40 mt-0.5">
                         applied {relativeTime(change.appliedAt)}
                       </div>
                     )}
                     <button onClick={() => onRollbackChange(change.id)}
-                      className="mt-1.5 px-2.5 py-0.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 text-amber-400/60 text-[10px] font-medium transition-all">
+                      className="mt-1.5 px-2.5 py-0.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 text-amber-400/60 text-xs font-medium transition-all">
                       Undo
                     </button>
                   </div>
-                  <span className="text-[10px] text-white/15 shrink-0">{relativeTime(change.timestamp)}</span>
+                  <span className="text-xs text-white/40 shrink-0">{relativeTime(change.timestamp)}</span>
                 </div>
               ))}
             </div>
@@ -664,14 +706,14 @@ function ReviewView({ mojo, onReviewChange, onRollbackChange, onReviewRec }: {
       {(accepted.length > 0 || rejected.length > 0) && (
         <Glass>
           <div className="p-5">
-            <h3 className="text-[11px] font-semibold text-white/40 uppercase tracking-wider mb-3">History</h3>
+            <h3 className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-3">History</h3>
             <div className="space-y-2">
               {[...accepted, ...rejected].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()).map(change => (
                 <div key={change.id} className="flex items-center gap-2.5">
                   <div className={`w-1.5 h-1.5 rounded-full shrink-0 ${change.accepted ? "bg-emerald-400/60" : "bg-red-400/60"}`} />
-                  <span className="text-[11px] text-white/40 flex-1">{change.entryTitle}</span>
-                  <span className="text-[9px] text-white/20">{change.accepted ? "accepted" : "rejected"}</span>
-                  <span className="text-[10px] text-white/15">{relativeTime(change.timestamp)}</span>
+                  <span className="text-xs text-white/40 flex-1">{change.entryTitle}</span>
+                  <span className="text-xs text-white/40">{change.accepted ? "accepted" : "rejected"}</span>
+                  <span className="text-xs text-white/40">{relativeTime(change.timestamp)}</span>
                 </div>
               ))}
             </div>
@@ -680,7 +722,7 @@ function ReviewView({ mojo, onReviewChange, onRollbackChange, onReviewRec }: {
       )}
 
       {pending.length === 0 && accepted.length === 0 && rejected.length === 0 && (
-        <div className="text-center py-12 text-white/20 text-sm">
+        <div className="text-center py-12 text-white/40 text-sm">
           No state changes to review yet. Start a work session to generate updates.
         </div>
       )}
@@ -691,10 +733,11 @@ function ReviewView({ mojo, onReviewChange, onRollbackChange, onReviewRec }: {
 // ─── Context Placeholder View ─────────────────────────
 function ContextPlaceholderView() {
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+      transition={{ duration: STAGGER_DURATION }}>
       <Glass className="p-6">
         <h3 className="text-lg text-white/80 font-medium mb-2">Context Visualization</h3>
-        <p className="text-sm text-white/30">Context map and relationship visualization coming soon.</p>
+        <p className="text-sm text-white/70">Context map and relationship visualization coming soon.</p>
       </Glass>
     </motion.div>
   );
@@ -719,15 +762,17 @@ function HistoryView() {
 
   if (loading) {
     return (
-      <motion.div className="text-center py-12" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-        <div className="text-white/20 text-sm animate-pulse">Loading sessions...</div>
+      <motion.div className="text-center py-12" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+        transition={{ duration: STAGGER_DURATION }}>
+        <div className="text-white/40 text-sm animate-pulse">Loading sessions...</div>
       </motion.div>
     );
   }
 
   if (error) {
     return (
-      <motion.div className="text-center py-12" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      <motion.div className="text-center py-12" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+        transition={{ duration: STAGGER_DURATION }}>
         <div className="text-red-400/60 text-sm">Failed to load sessions: {error}</div>
       </motion.div>
     );
@@ -735,15 +780,17 @@ function HistoryView() {
 
   if (sessions.length === 0) {
     return (
-      <motion.div className="text-center py-12" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-        <div className="text-white/20 text-sm">No committed sessions yet. Start and commit a work session to see it here.</div>
+      <motion.div className="text-center py-12" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+        transition={{ duration: STAGGER_DURATION }}>
+        <div className="text-white/40 text-sm">No committed sessions yet. Start and commit a work session to see it here.</div>
       </motion.div>
     );
   }
 
   return (
-    <motion.div className="space-y-2" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-      <p className="text-[11px] text-white/25 mb-4">Committed work sessions &middot; {sessions.length} total</p>
+    <motion.div className="space-y-2" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+      transition={{ duration: STAGGER_DURATION }}>
+      <p className="text-xs text-white/40 mb-4">Committed work sessions &middot; {sessions.length} total</p>
 
       {sessions.map(session => {
         const isExpanded = expandedId === session.id;
@@ -755,17 +802,17 @@ function HistoryView() {
             >
               <div className="flex items-center gap-3">
                 <div className="flex-1 min-w-0">
-                  <div className="text-[13px] text-white/80 font-medium truncate">
+                  <div className="text-sm text-white/70 font-medium truncate">
                     {session.title || "Untitled session"}
                   </div>
-                  <div className="text-[11px] text-white/30 mt-0.5">
+                  <div className="text-xs text-white/40 mt-0.5">
                     {new Date(session.startedAt).toLocaleDateString("en-US", {
                       month: "short", day: "numeric", year: "numeric",
                       hour: "2-digit", minute: "2-digit",
                     })}
                   </div>
                 </div>
-                <span className="text-[10px] text-white/20 shrink-0">
+                <span className="text-xs text-white/40 shrink-0">
                   {relativeTime(session.committedAt || session.startedAt)}
                 </span>
                 <svg
@@ -783,18 +830,18 @@ function HistoryView() {
                   initial={{ height: 0, opacity: 0 }}
                   animate={{ height: "auto", opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.2 }}
+                  transition={{ duration: STAGGER_DURATION }}
                   className="overflow-hidden"
                 >
                   <div className="px-4 pb-4 pt-1 border-t border-white/[0.05]">
                     {session.summary ? (
-                      <div className="text-[12px] text-white/50 leading-relaxed mt-2">
+                      <div className="text-sm text-white/70 leading-relaxed mt-2">
                         {session.summary}
                       </div>
                     ) : (
-                      <div className="text-[11px] text-white/20 italic mt-2">No summary available</div>
+                      <div className="text-xs text-white/40 italic mt-2">No summary available</div>
                     )}
-                    <div className="flex items-center gap-4 mt-3 text-[10px] text-white/25">
+                    <div className="flex items-center gap-4 mt-3 text-xs text-white/40">
                       <span>Status: <span className="text-emerald-400/60">{session.status}</span></span>
                       {session.committedAt && (
                         <span>Committed: {new Date(session.committedAt).toLocaleDateString("en-US", {
