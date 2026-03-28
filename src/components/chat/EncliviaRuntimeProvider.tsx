@@ -4,24 +4,53 @@ import type { ReactNode } from "react";
 import { AssistantRuntimeProvider } from "@assistant-ui/react";
 import { useLocalRuntime } from "@assistant-ui/react";
 import type { ChatModelAdapter } from "@assistant-ui/react";
+import { useEncliviaRuntime } from "./useEncliviaRuntime";
 
-// Placeholder chat model — will be replaced by useDataStreamRuntime in P6
 const placeholderChatModel: ChatModelAdapter = {
   async run() {
     return { content: [] };
   },
 };
 
-export default function EncliviaRuntimeProvider({
+function SessionRuntimeProvider({
   children,
+  sessionId,
 }: {
   children: ReactNode;
+  sessionId: string;
 }) {
-  const runtime = useLocalRuntime(placeholderChatModel);
-
+  const runtime = useEncliviaRuntime({ sessionId });
   return (
     <AssistantRuntimeProvider runtime={runtime}>
       {children}
     </AssistantRuntimeProvider>
+  );
+}
+
+function FallbackRuntimeProvider({ children }: { children: ReactNode }) {
+  const runtime = useLocalRuntime(placeholderChatModel);
+  return (
+    <AssistantRuntimeProvider runtime={runtime}>
+      {children}
+    </AssistantRuntimeProvider>
+  );
+}
+
+export default function EncliviaRuntimeProvider({
+  children,
+  sessionId,
+}: {
+  children: ReactNode;
+  sessionId?: string;
+}) {
+  if (sessionId) {
+    return (
+      <SessionRuntimeProvider sessionId={sessionId}>
+        {children}
+      </SessionRuntimeProvider>
+    );
+  }
+  return (
+    <FallbackRuntimeProvider>{children}</FallbackRuntimeProvider>
   );
 }
