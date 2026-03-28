@@ -15,11 +15,6 @@ body {
   cursor: default;
 }
 
-@keyframes pulse-glow {
-  0%, 100% { box-shadow: 0 0 20px var(--accent-glow); }
-  50% { box-shadow: 0 0 40px var(--accent-glow), 0 0 60px rgba(99, 102, 241, 0.15); }
-}
-
 @keyframes shimmer {
   0% { background-position: -200% 0; }
   100% { background-position: 200% 0; }
@@ -27,10 +22,6 @@ body {
 
 @keyframes spin {
   to { transform: rotate(360deg); }
-}
-
-.animate-pulse-glow {
-  animation: pulse-glow 3s ease-in-out infinite;
 }
 
 .animate-shimmer {
@@ -70,4 +61,12 @@ body {
   height: 1px;
   background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
   pointer-events: none;
+}
+
+/* Cockpit background: dot-grid + indigo radial glow */
+.cockpit-bg {
+  background-image:
+    radial-gradient(ellipse 50% 50% at 50% 40%, rgba(99,102,241,0.08) 0%, transparent 70%),
+    radial-gradient(circle, rgba(255,255,255,0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 24px 24px;
 }

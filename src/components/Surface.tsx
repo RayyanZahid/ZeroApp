@@ -43,7 +43,7 @@ export default function Surface({
 
   return (
     <motion.div
-      className="flex flex-col items-center gap-8 w-full max-w-2xl px-6"
+      className="flex flex-col items-center gap-8 w-full max-w-4xl px-6"
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -20, scale: 0.95 }}
