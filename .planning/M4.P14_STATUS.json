@@ -1,0 +1,17 @@
+{
+  "phase_id": "M4.P14",
+  "status": "completed",
+  "tasks_completed": 8,
+  "tasks_total": 8,
+  "artifacts_produced": [
+    "src/lib/env.ts",
+    "src/instrumentation.ts",
+    "Dockerfile (modified)",
+    "src/lib/claude.ts (modified)",
+    "src/lib/backend.ts (modified)",
+    "src/app/api/classify/route.ts (modified)"
+  ],
+  "completion_timestamp": "2026-03-28T12:00:00Z",
+  "summary": "Production hardening: centralized env validation with clear startup errors, Docker public/ copy fix, lazy-initialized Claude client without ! assertions, removed console.log from API routes. Build and Docker build both succeed.",
+  "issues": []
+}
