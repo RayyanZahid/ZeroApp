@@ -19,13 +19,21 @@
  */
 
 import AnthropicBedrock from "@anthropic-ai/bedrock-sdk";
+import { getAwsConfig } from "./env";
 
-const client = new AnthropicBedrock({
-  awsAccessKey: process.env.AWS_ACCESS_KEY_ID!,
-  awsSecretKey: process.env.AWS_SECRET_ACCESS_KEY!,
-  awsSessionToken: process.env.AWS_SESSION_TOKEN || undefined,
-  awsRegion: process.env.AWS_REGION || "us-east-1",
-});
+let _client: AnthropicBedrock | null = null;
+function getClient(): AnthropicBedrock {
+  if (!_client) {
+    const aws = getAwsConfig();
+    _client = new AnthropicBedrock({
+      awsAccessKey: aws.accessKey,
+      awsSecretKey: aws.secretKey,
+      awsSessionToken: aws.sessionToken,
+      awsRegion: aws.region,
+    });
+  }
+  return _client;
+}
 
 const MODEL_MAP: Record<string, string> = {
   haiku: process.env.BEDROCK_HAIKU_MODEL || "us.anthropic.claude-haiku-4-5-20251001-v1:0",
@@ -52,7 +60,7 @@ export async function claude(
 ): Promise<string> {
   const { model = "sonnet", systemPrompt, maxTokens = 8192 } = options;
 
-  const response = await client.messages.create({
+  const response = await getClient().messages.create({
     model: resolveModel(model),
     max_tokens: maxTokens,
     ...(systemPrompt ? { system: systemPrompt } : {}),
@@ -97,7 +105,7 @@ export function claudeStream(
   return new ReadableStream({
     async start(controller) {
       try {
-        const stream = client.messages.stream({
+        const stream = getClient().messages.stream({
           model: resolveModel(model),
           max_tokens: maxTokens,
           ...(systemPrompt ? { system: systemPrompt } : {}),

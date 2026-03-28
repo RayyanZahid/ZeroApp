@@ -3,15 +3,15 @@
  * Only used in Next.js API routes (server-side). Never imported from client code.
  */
 
-const BACKEND_URL = process.env.ENCLIVIA_BACKEND_URL || "http://localhost:8000";
-const API_KEY = process.env.ENCLIVIA_API_KEY || "";
+import { getBackendConfig } from "./env";
 
 export async function backendFetch(path: string, init?: RequestInit): Promise<Response> {
-  return fetch(`${BACKEND_URL}${path}`, {
+  const { url, apiKey } = getBackendConfig();
+  return fetch(`${url}${path}`, {
     ...init,
     headers: {
       "Content-Type": "application/json",
-      "X-API-Key": API_KEY,
+      "X-API-Key": apiKey,
       ...init?.headers,
     },
   });
