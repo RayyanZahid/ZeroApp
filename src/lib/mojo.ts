@@ -118,6 +118,7 @@ export interface SessionSummary {
   committedAt: string | null;
   summary: string | null;
   status: string;
+  contextUsed: ContextUsed | null;
 }
 
 export interface SessionMessage {
