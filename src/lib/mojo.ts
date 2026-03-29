@@ -34,6 +34,7 @@ export interface StateChange {
   payload: Record<string, unknown> | null;
   appliedAt: string | null;
   rollbackPayload: Record<string, unknown> | null;
+  sessionId: string | null;
 }
 
 export interface Recommendation {

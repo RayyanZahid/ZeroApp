@@ -52,6 +52,7 @@ class StateChangeResponse(BaseModel):
     payload: dict | None = None
     applied_at: str | None = None
     rollback_payload: dict | None = None
+    session_id: str | None = None
 
 
 class RecommendationResponse(BaseModel):
@@ -186,6 +187,7 @@ def row_to_state_change(row) -> StateChangeResponse:
         payload=payload,
         applied_at=_iso(row.get("applied_at")) or None,
         rollback_payload=rollback,
+        session_id=str(row["session_id"]) if row.get("session_id") else None,
     )
 
 
