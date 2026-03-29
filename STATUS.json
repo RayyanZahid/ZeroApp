@@ -1,0 +1,14 @@
+{
+  "phase_id": "M3.P8",
+  "status": "completed",
+  "tasks_completed": 4,
+  "tasks_total": 4,
+  "artifacts_produced": [
+    "src/components/ContextAuditPanel.tsx",
+    "src/lib/mojo.ts (modified — contextUsed on SessionSummary)",
+    "src/components/SessionView.tsx (modified — wired ContextAuditPanel + ContextSidebar)"
+  ],
+  "completion_timestamp": "2026-03-28T00:00:00Z",
+  "summary": "Built ContextAuditPanel.tsx with collapsible L0/L1/L2 retrieval funnel, token budget bar (used/6000 with color thresholds), and facet pills. Wired into SessionView fetching contextUsed from session API, also connected ContextSidebar to real data.",
+  "issues": []
+}
