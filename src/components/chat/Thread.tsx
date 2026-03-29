@@ -6,6 +6,7 @@ import {
   MessagePrimitive,
 } from "@assistant-ui/react";
 import MarkdownText from "./MarkdownText";
+import StateChangeCards from "./StateChangeCards";
 
 function UserMessage() {
   return (
@@ -59,6 +60,7 @@ function AssistantMessage() {
             }}
           />
         </div>
+        <StateChangeCards />
       </div>
     </div>
   );
