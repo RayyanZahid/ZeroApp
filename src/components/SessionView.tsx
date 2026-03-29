@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { motion } from "framer-motion";
 import ContextSidebar from "./ContextSidebar";
+import ContextAuditPanel from "./ContextAuditPanel";
 import Thread from "./chat/Thread";
 import ThreadListSidebar from "./chat/ThreadListSidebar";
 import { useThreadListItemRuntime } from "@assistant-ui/react";
+import { getSession, type ContextUsed } from "@/lib/mojo";
 
 interface SessionViewProps {
   onBack: () => void;
@@ -52,6 +54,16 @@ function CommitButton({ onCommit }: { onCommit: () => void }) {
 
 export default function SessionView({ onBack, onCommit }: SessionViewProps) {
   const [sidebarVisible, setSidebarVisible] = useState(false);
+  const [contextUsed, setContextUsed] = useState<ContextUsed | null>(null);
+  const threadListItem = useThreadListItemRuntime();
+
+  useEffect(() => {
+    const remoteId = threadListItem.getState().remoteId;
+    if (!remoteId) return;
+    getSession(remoteId).then((detail) => {
+      setContextUsed(detail.session.contextUsed ?? null);
+    }).catch(() => {});
+  }, [threadListItem]);
 
   return (
     <div className="flex h-full w-full">
@@ -96,13 +108,16 @@ export default function SessionView({ onBack, onCommit }: SessionViewProps) {
           </div>
         </div>
 
+        {/* Context Audit Panel */}
+        <ContextAuditPanel context={contextUsed} />
+
         {/* Thread — primary content area */}
         <Thread />
       </div>
 
       {/* Context Sidebar */}
       <ContextSidebar
-        context={null}
+        context={contextUsed}
         visible={sidebarVisible}
         onClose={() => setSidebarVisible(false)}
       />
