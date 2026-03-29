@@ -7,34 +7,74 @@ import ContextAuditPanel from "./ContextAuditPanel";
 import Thread from "./chat/Thread";
 import ThreadListSidebar from "./chat/ThreadListSidebar";
 import { useThreadListItemRuntime } from "@assistant-ui/react";
-import { getSession, type ContextUsed } from "@/lib/mojo";
+import { getSession, commitSession, type ContextUsed, type CommitResult } from "@/lib/mojo";
 
 interface SessionViewProps {
   onBack: () => void;
-  onCommit: () => void;
+  onCommit: (result: CommitResult) => void;
+  hasPendingChanges: boolean;
 }
 
-function CommitButton({ onCommit }: { onCommit: () => void }) {
+function CommitButton({ onCommit, hasPendingChanges }: { onCommit: (result: CommitResult) => void; hasPendingChanges: boolean }) {
   const threadListItem = useThreadListItemRuntime();
   const [committing, setCommitting] = useState(false);
+  const [result, setResult] = useState<CommitResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const handleCommit = useCallback(async () => {
     const sessionId = threadListItem.getState().remoteId;
     if (!sessionId) return;
     setCommitting(true);
+    setError(null);
     try {
-      const res = await fetch(`/api/mojo/sessions/${sessionId}/commit`, { method: "POST" });
-      if (res.ok) onCommit();
+      const data = await commitSession(sessionId);
+      setResult(data);
+      setTimeout(() => onCommit(data), 4000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Commit failed");
     } finally {
       setCommitting(false);
     }
   }, [threadListItem, onCommit]);
 
+  if (result) {
+    return (
+      <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-[11px] font-medium bg-emerald-500/10 border border-emerald-500/20 text-emerald-300">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+          <path d="M3 8.5L6.5 12L13 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        <div className="flex flex-col">
+          <span className="font-semibold">Committed</span>
+          <span className="text-emerald-300/60">
+            {result.memoriesExtracted} memories &middot; {result.recommendationsGenerated} recommendations
+          </span>
+          {result.summary && (
+            <span className="text-emerald-300/40 truncate max-w-[200px]">
+              {result.summary.length > 100 ? result.summary.slice(0, 100) + "..." : result.summary}
+            </span>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-[11px] font-medium bg-red-500/10 border border-red-500/20 text-red-300">
+        <span>Error: {error}</span>
+      </div>
+    );
+  }
+
   return (
     <button
       onClick={handleCommit}
-      disabled={committing}
-      className="px-3.5 py-1.5 rounded-lg text-[11px] font-medium transition-all cursor-pointer bg-white/3 text-white/20 border border-white/5"
+      disabled={committing || !hasPendingChanges}
+      className={`px-3.5 py-1.5 rounded-lg text-[11px] font-medium transition-all border ${
+        committing || !hasPendingChanges
+          ? "bg-white/3 text-white/15 border-white/5 cursor-not-allowed"
+          : "bg-white/3 text-white/20 border-white/5 cursor-pointer hover:bg-white/5 hover:text-white/30"
+      }`}
     >
       {committing ? (
         <span className="flex items-center gap-1.5">
@@ -52,7 +92,7 @@ function CommitButton({ onCommit }: { onCommit: () => void }) {
   );
 }
 
-export default function SessionView({ onBack, onCommit }: SessionViewProps) {
+export default function SessionView({ onBack, onCommit, hasPendingChanges }: SessionViewProps) {
   const [sidebarVisible, setSidebarVisible] = useState(false);
   const [contextUsed, setContextUsed] = useState<ContextUsed | null>(null);
   const threadListItem = useThreadListItemRuntime();
@@ -104,7 +144,7 @@ export default function SessionView({ onBack, onCommit }: SessionViewProps) {
               Context
             </button>
 
-            <CommitButton onCommit={onCommit} />
+            <CommitButton onCommit={onCommit} hasPendingChanges={hasPendingChanges} />
           </div>
         </div>
 

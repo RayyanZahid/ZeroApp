@@ -7,7 +7,7 @@ import {
   reviewChange, rollbackChange, reviewRecommendation, listSessions,
   getStalenessReport,
   type MojoState, type VaultItem, type StateEntry, type Recommendation, type StateChange,
-  type SessionSummary, type StalenessReport,
+  type SessionSummary, type StalenessReport, type CommitResult,
 } from "@/lib/mojo";
 import SessionView from "./SessionView";
 import EncliviaRuntimeProvider from "./chat/EncliviaRuntimeProvider";
@@ -156,9 +156,9 @@ export default function EncliviaCockpit({ hasTools, activeView, onViewChange, on
     onViewChange(null);
   }, [onViewChange]);
 
-  const handleSessionCommit = useCallback(() => {
-    onViewChange(null);
+  const handleSessionCommit = useCallback((_result: CommitResult) => {
     refetch();
+    onViewChange(null);
   }, [refetch, onViewChange]);
 
   const greeting = useMemo(() => {
@@ -233,12 +233,14 @@ export default function EncliviaCockpit({ hasTools, activeView, onViewChange, on
 
   // Session view — full width, runtime-managed thread list
   if (activeView === "session") {
+    const hasPendingChanges = mojo ? mojo.changes.some(c => c.accepted === null) : false;
     return (
       <div className="fixed inset-0 z-10 flex">
         <EncliviaRuntimeProvider>
           <SessionView
             onBack={handleSessionBack}
             onCommit={handleSessionCommit}
+            hasPendingChanges={hasPendingChanges}
           />
         </EncliviaRuntimeProvider>
       </div>
