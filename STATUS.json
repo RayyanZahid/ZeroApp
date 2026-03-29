@@ -1,14 +1,15 @@
 {
-  "phase_id": "M3.P8",
+  "phase_id": "M3.P10",
   "status": "completed",
   "tasks_completed": 4,
   "tasks_total": 4,
   "artifacts_produced": [
-    "src/components/ContextAuditPanel.tsx",
-    "src/lib/mojo.ts (modified — contextUsed on SessionSummary)",
-    "src/components/SessionView.tsx (modified — wired ContextAuditPanel + ContextSidebar)"
+    "backend/app/models.py (modified)",
+    "src/lib/mojo.ts (modified)",
+    "src/components/SessionView.tsx (modified)",
+    "src/components/EncliviaCockpit.tsx (modified)"
   ],
-  "completion_timestamp": "2026-03-28T00:00:00Z",
-  "summary": "Built ContextAuditPanel.tsx with collapsible L0/L1/L2 retrieval funnel, token budget bar (used/6000 with color thresholds), and facet pills. Wired into SessionView fetching contextUsed from session API, also connected ContextSidebar to real data.",
+  "completion_timestamp": "2026-03-28T12:00:00Z",
+  "summary": "Added session commit flow: CommitButton calls POST /api/mojo/sessions/{id}/commit, shows inline result summary (memories extracted, recommendations generated) for 4 seconds, then refreshes cockpit data and navigates back. Button is disabled when no pending changes exist. Added sessionId field to StateChange for session-scoped filtering.",
   "issues": []
 }
