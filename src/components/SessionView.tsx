@@ -3,35 +3,60 @@
 import { useState, useCallback } from "react";
 import { motion } from "framer-motion";
 import ContextSidebar from "./ContextSidebar";
-import type { ContextUsed } from "@/lib/mojo";
 import Thread from "./chat/Thread";
-import EncliviaRuntimeProvider from "./chat/EncliviaRuntimeProvider";
+import ThreadListSidebar from "./chat/ThreadListSidebar";
+import { useThreadListItemRuntime } from "@assistant-ui/react";
 
 interface SessionViewProps {
-  sessionId: string;
   onBack: () => void;
   onCommit: () => void;
-  contextUsed: ContextUsed | null;
 }
 
-export default function SessionView({ sessionId, onBack, onCommit, contextUsed }: SessionViewProps) {
+function CommitButton({ onCommit }: { onCommit: () => void }) {
+  const threadListItem = useThreadListItemRuntime();
   const [committing, setCommitting] = useState(false);
-  const [sidebarVisible, setSidebarVisible] = useState(false);
 
   const handleCommit = useCallback(async () => {
+    const sessionId = threadListItem.getState().remoteId;
+    if (!sessionId) return;
     setCommitting(true);
     try {
       const res = await fetch(`/api/mojo/sessions/${sessionId}/commit`, { method: "POST" });
-      if (res.ok) {
-        onCommit();
-      }
+      if (res.ok) onCommit();
     } finally {
       setCommitting(false);
     }
-  }, [sessionId, onCommit]);
+  }, [threadListItem, onCommit]);
+
+  return (
+    <button
+      onClick={handleCommit}
+      disabled={committing}
+      className="px-3.5 py-1.5 rounded-lg text-[11px] font-medium transition-all cursor-pointer bg-white/3 text-white/20 border border-white/5"
+    >
+      {committing ? (
+        <span className="flex items-center gap-1.5">
+          <motion.span
+            className="w-3 h-3 border border-indigo-400/50 border-t-indigo-400 rounded-full inline-block"
+            animate={{ rotate: 360 }}
+            transition={{ duration: 0.8, repeat: Infinity, ease: "linear" }}
+          />
+          Committing...
+        </span>
+      ) : (
+        "Commit Changes"
+      )}
+    </button>
+  );
+}
+
+export default function SessionView({ onBack, onCommit }: SessionViewProps) {
+  const [sidebarVisible, setSidebarVisible] = useState(false);
 
   return (
     <div className="flex h-full w-full">
+      <ThreadListSidebar />
+
       {/* Main session area */}
       <div className="flex flex-col flex-1 min-w-0">
         {/* Header */}
@@ -49,57 +74,35 @@ export default function SessionView({ sessionId, onBack, onCommit, contextUsed }
             </button>
             <div>
               <h2 className="text-sm font-medium text-white/80">Work Session</h2>
-              <span className="text-[10px] text-white/25 font-mono">{sessionId.slice(0, 8)}</span>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            {contextUsed && (
-              <button
-                onClick={() => setSidebarVisible(v => !v)}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium transition-all cursor-pointer ${
-                  sidebarVisible
-                    ? "bg-indigo-500/15 text-indigo-400 border border-indigo-500/25"
-                    : "text-white/35 hover:text-white/55 hover:bg-white/5 border border-transparent"
-                }`}
-              >
-                <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-                  <path d="M2 4h12M2 8h12M2 12h8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                </svg>
-                Context
-              </button>
-            )}
-
             <button
-              onClick={handleCommit}
-              disabled={committing}
-              className="px-3.5 py-1.5 rounded-lg text-[11px] font-medium transition-all cursor-pointer bg-white/3 text-white/20 border border-white/5"
+              onClick={() => setSidebarVisible(v => !v)}
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium transition-all cursor-pointer ${
+                sidebarVisible
+                  ? "bg-indigo-500/15 text-indigo-400 border border-indigo-500/25"
+                  : "text-white/35 hover:text-white/55 hover:bg-white/5 border border-transparent"
+              }`}
             >
-              {committing ? (
-                <span className="flex items-center gap-1.5">
-                  <motion.span
-                    className="w-3 h-3 border border-indigo-400/50 border-t-indigo-400 rounded-full inline-block"
-                    animate={{ rotate: 360 }}
-                    transition={{ duration: 0.8, repeat: Infinity, ease: "linear" }}
-                  />
-                  Committing...
-                </span>
-              ) : (
-                "Commit Changes"
-              )}
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                <path d="M2 4h12M2 8h12M2 12h8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              </svg>
+              Context
             </button>
+
+            <CommitButton onCommit={onCommit} />
           </div>
         </div>
 
         {/* Thread — primary content area */}
-        <EncliviaRuntimeProvider sessionId={sessionId} key={sessionId}>
-          <Thread />
-        </EncliviaRuntimeProvider>
+        <Thread />
       </div>
 
       {/* Context Sidebar */}
       <ContextSidebar
-        context={contextUsed}
+        context={null}
         visible={sidebarVisible}
         onClose={() => setSidebarVisible(false)}
       />

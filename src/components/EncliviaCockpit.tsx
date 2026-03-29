@@ -4,13 +4,13 @@ import { useEffect, useMemo, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   loadMojo, resetMojo, archiveVaultItem, removeStateEntry,
-  reviewChange, rollbackChange, reviewRecommendation, createSession, listSessions,
+  reviewChange, rollbackChange, reviewRecommendation, listSessions,
   getStalenessReport,
   type MojoState, type VaultItem, type StateEntry, type Recommendation, type StateChange,
-  type ContextUsed, type SessionSummary, type StalenessReport,
+  type SessionSummary, type StalenessReport,
 } from "@/lib/mojo";
 import SessionView from "./SessionView";
-import ContextSidebar from "./ContextSidebar";
+import EncliviaRuntimeProvider from "./chat/EncliviaRuntimeProvider";
 import ContextTreemap from "./ContextTreemap";
 import ContextSunburst from "./ContextSunburst";
 import ContextVizToggle from "./ContextVizToggle";
@@ -88,9 +88,6 @@ export default function EncliviaCockpit({ hasTools, activeView, onViewChange, on
   const [mojo, setMojo] = useState<MojoState | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
-  const [sessionContext, setSessionContext] = useState<ContextUsed | null>(null);
-  const [sidebarVisible, setSidebarVisible] = useState(false);
   const [staleness, setStaleness] = useState<StalenessReport | null>(null);
   const [vizMode, setVizMode] = useState<"treemap" | "sunburst">("treemap");
 
@@ -155,25 +152,11 @@ export default function EncliviaCockpit({ hasTools, activeView, onViewChange, on
     try { const fresh = await resetMojo(); setMojo(fresh); onViewChange(null); } catch { refetch(); }
   }, [refetch, onViewChange]);
 
-  const handleStartSession = useCallback(async () => {
-    try {
-      const result = await createSession();
-      setActiveSessionId(result.session.id);
-      setSessionContext(result.contextUsed);
-    } catch (err) {
-      console.error("Failed to start session:", err);
-    }
-  }, []);
-
   const handleSessionBack = useCallback(() => {
-    setActiveSessionId(null);
-    setSessionContext(null);
     onViewChange(null);
   }, [onViewChange]);
 
   const handleSessionCommit = useCallback(() => {
-    setActiveSessionId(null);
-    setSessionContext(null);
     onViewChange(null);
     refetch();
   }, [refetch, onViewChange]);
@@ -194,12 +177,6 @@ export default function EncliviaCockpit({ hasTools, activeView, onViewChange, on
   useEffect(() => {
     onPendingCountChange?.(pendingCount);
   }, [pendingCount, onPendingCountChange]);
-
-  useEffect(() => {
-    if (activeView === "session" && !activeSessionId) {
-      handleStartSession();
-    }
-  }, [activeView, activeSessionId, handleStartSession]);
 
   // Poll /api/mojo every 10s while context view is active; refetch on tab re-focus
   useEffect(() => {
@@ -254,19 +231,16 @@ export default function EncliviaCockpit({ hasTools, activeView, onViewChange, on
     );
   }
 
-  // Session view — full width, no greeting/tabs
-  if (activeSessionId) {
+  // Session view — full width, runtime-managed thread list
+  if (activeView === "session") {
     return (
       <div className="fixed inset-0 z-10 flex">
-        <div className="flex-1 overflow-y-auto">
+        <EncliviaRuntimeProvider>
           <SessionView
-            sessionId={activeSessionId}
             onBack={handleSessionBack}
             onCommit={handleSessionCommit}
-            contextUsed={sessionContext}
           />
-        </div>
-        <ContextSidebar context={sessionContext} visible={sidebarVisible} onClose={() => setSidebarVisible(false)} />
+        </EncliviaRuntimeProvider>
       </div>
     );
   }
