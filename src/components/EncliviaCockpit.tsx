@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useCallback } from "react";
+import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   loadMojo, resetMojo, archiveVaultItem, removeStateEntry,
@@ -14,6 +14,36 @@ import EncliviaRuntimeProvider from "./chat/EncliviaRuntimeProvider";
 import ContextTreemap from "./ContextTreemap";
 import ContextSunburst from "./ContextSunburst";
 import ContextVizToggle from "./ContextVizToggle";
+
+// ─── Error Boundary ─────────────────────────────────
+class CockpitErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="fixed inset-0 flex flex-col items-center justify-center z-10 gap-3">
+          <div className="text-red-400/60 text-sm">Something went wrong</div>
+          <button
+            onClick={() => this.setState({ hasError: false })}
+            className="px-4 py-1.5 rounded-lg bg-white/[0.06] text-white/40 text-xs hover:text-white/60 transition-colors"
+          >
+            Retry
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 // ─── Animation constants ────────────────────────────
 const ENTER = { opacity: 0, y: 12 };
@@ -84,7 +114,15 @@ interface EncliviaCockpitProps {
   onPendingCountChange?: (count: number) => void;
 }
 
-export default function EncliviaCockpit({ hasTools, activeView, onViewChange, onPendingCountChange }: EncliviaCockpitProps) {
+export default function EncliviaCockpit(props: EncliviaCockpitProps) {
+  return (
+    <CockpitErrorBoundary>
+      <EncliviaCockpitInner {...props} />
+    </CockpitErrorBoundary>
+  );
+}
+
+function EncliviaCockpitInner({ hasTools, activeView, onViewChange, onPendingCountChange }: EncliviaCockpitProps) {
   const [mojo, setMojo] = useState<MojoState | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

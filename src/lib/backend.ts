@@ -7,12 +7,20 @@ import { getBackendConfig } from "./env";
 
 export async function backendFetch(path: string, init?: RequestInit): Promise<Response> {
   const { url, apiKey } = getBackendConfig();
-  return fetch(`${url}${path}`, {
-    ...init,
-    headers: {
-      "Content-Type": "application/json",
-      "X-API-Key": apiKey,
-      ...init?.headers,
-    },
-  });
+  try {
+    return await fetch(`${url}${path}`, {
+      ...init,
+      headers: {
+        "Content-Type": "application/json",
+        "X-API-Key": apiKey,
+        ...init?.headers,
+      },
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Unknown error";
+    return Response.json(
+      { detail: `Backend unavailable: ${message}` },
+      { status: 502 },
+    );
+  }
 }

@@ -8,7 +8,7 @@ Finds stale state_entries and vault_items and creates review proposals
 import json
 import logging
 
-from app.db import execute, fetch
+from app.db import execute, fetch, fetchrow
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +45,16 @@ async def run_decay_check() -> dict:
         if new_confidence is None:
             continue  # shouldn't happen, but guard
 
+        # Skip if a pending proposal already exists for this entry
+        existing = await fetchrow(
+            """SELECT 1 FROM state_changes
+               WHERE target_id = $1 AND change_type = 'updated'
+                 AND accepted IS NULL LIMIT 1""",
+            row["id"],
+        )
+        if existing:
+            continue
+
         days = row["days_stale"]
         await execute(
             """
@@ -76,6 +86,16 @@ async def run_decay_check() -> dict:
     )
 
     for row in stale_vault:
+        # Skip if a pending proposal already exists for this item
+        existing = await fetchrow(
+            """SELECT 1 FROM state_changes
+               WHERE target_id = $1 AND change_type = 'removed'
+                 AND accepted IS NULL LIMIT 1""",
+            row["id"],
+        )
+        if existing:
+            continue
+
         days = row["days_stale"]
         await execute(
             """

@@ -14,9 +14,13 @@ RUN pip install --no-cache-dir .
 # Copy application
 COPY schema.sql .
 COPY app/ app/
+COPY ov.conf /home/enclivia/.openviking/ov.conf
+
+# Pre-create OpenViking data dir (volume mount target)
+RUN mkdir -p /app/openviking_data
 
 # Own files
-RUN chown -R enclivia:enclivia /app
+RUN chown -R enclivia:enclivia /app /home/enclivia
 USER enclivia
 
 EXPOSE 8000

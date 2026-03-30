@@ -83,3 +83,5 @@ CREATE INDEX IF NOT EXISTS idx_state_category ON state_entries(category);
 CREATE INDEX IF NOT EXISTS idx_changes_pending ON state_changes(accepted) WHERE accepted IS NULL;
 CREATE INDEX IF NOT EXISTS idx_recs_pending ON recommendations(status) WHERE status = 'pending';
 CREATE INDEX IF NOT EXISTS idx_session_messages ON session_messages(session_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_sessions_status_started ON sessions(status, started_at DESC);
+CREATE INDEX IF NOT EXISTS idx_changes_session_id ON state_changes(session_id);

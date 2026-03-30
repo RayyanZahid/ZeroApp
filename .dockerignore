@@ -1,0 +1,9 @@
+.env*
+.planning/
+.claude/
+.otto/
+.gemini/
+tests/
+*.png
+.git/
+node_modules/

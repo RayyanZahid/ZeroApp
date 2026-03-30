@@ -169,10 +169,10 @@ async def post_message(session_id: str, body: MessageCreate):
                 model="sonnet",
             ):
                 full_response.append(chunk)
-                yield f"data: {chunk}\n\n"
+                yield f"data: {json.dumps(chunk)}\n\n"
         except Exception as e:
             logger.error("Stream error: %s", e, exc_info=True)
-            yield f"data: [ERROR] {str(e)}\n\n"
+            yield "data: [ERROR] An error occurred\n\n"
 
         # Save assistant message to DB
         assistant_text = "".join(full_response)

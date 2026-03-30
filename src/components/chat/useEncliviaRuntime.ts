@@ -47,7 +47,8 @@ export function useEncliviaRuntime() {
 
   return useDataStreamRuntime({
     api: "/api/chat/stream",
-    body: { sessionId: remoteId },
+    protocol: "data-stream",
+    body: () => ({ sessionId: threadListItem.getState().remoteId }),
     initialMessages,
   });
 }

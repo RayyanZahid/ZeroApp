@@ -1,10 +1,11 @@
 from functools import lru_cache
+from pydantic import Field
 from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
     ghost_database_url: str
-    enclivia_api_key: str = ""
+    enclivia_api_key: str = Field(..., min_length=1)
     cors_origins: list[str] = ["http://localhost:3000"]
 
     # AWS Bedrock credentials (for Claude LLM calls)

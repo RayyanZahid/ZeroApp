@@ -83,7 +83,7 @@ async def _extract_memories(summary: str, convo_text: str, session_id: str) -> i
                 "id": item_id,
                 "category": "note",
                 "title": title,
-                "content": body,
+                "body": body,
             })
             logger.info("Memory synced to OpenViking: %s", title)
         except Exception:

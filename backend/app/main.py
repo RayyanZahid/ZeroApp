@@ -1,6 +1,7 @@
 """FastAPI application — Enclivia backend (Phase 2)."""
 
 import logging
+import secrets
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -51,10 +52,17 @@ async def lifespan(app: FastAPI):
         pass
 
 
-app = FastAPI(title="Enclivia Backend", version="0.1.0", lifespan=lifespan)
+app = FastAPI(
+    title="Enclivia Backend",
+    version="0.1.0",
+    lifespan=lifespan,
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
+)
 
 # ── Auth middleware ───────────────────────────────────────────────────────
-EXEMPT_PATHS = {"/health", "/health/live", "/health/ready", "/docs", "/openapi.json", "/redoc"}
+EXEMPT_PATHS = {"/health", "/health/live", "/health/ready"}
 
 
 @app.middleware("http")
@@ -66,7 +74,7 @@ async def api_key_middleware(request: Request, call_next):
     settings = get_settings()
     api_key = request.headers.get("X-API-Key")
 
-    if not api_key or api_key != settings.enclivia_api_key:
+    if not api_key or not secrets.compare_digest(api_key, settings.enclivia_api_key):
         return JSONResponse(
             status_code=401,
             content={"detail": "Missing or invalid API key"},

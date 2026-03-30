@@ -6,12 +6,12 @@
 const REQUIRED_VARS = [
   'AWS_ACCESS_KEY_ID',
   'AWS_SECRET_ACCESS_KEY',
+  'ENCLIVIA_API_KEY',
 ] as const;
 
 const RECOMMENDED_VARS: Record<string, string> = {
   AWS_REGION: 'us-east-1',
   ENCLIVIA_BACKEND_URL: 'http://localhost:8000',
-  ENCLIVIA_API_KEY: '',
 };
 
 export function validateEnv(): void {

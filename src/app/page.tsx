@@ -614,8 +614,8 @@ export default function Home() {
         onPendingCountChange={setPendingCount}
       />
 
-      {/* Enclivia dock — visible when no tools are open */}
-      {!hasTools && (
+      {/* Enclivia dock — visible when no tools are open and not in session view */}
+      {!hasTools && activeEncliviaView !== "session" && (
         <EncliviaDock
           activeView={activeEncliviaView}
           pendingCount={pendingCount}

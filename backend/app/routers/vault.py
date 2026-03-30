@@ -15,10 +15,10 @@ router = APIRouter(prefix="/api/vault", tags=["vault"])
 async def list_vault(include_archived: Optional[bool] = None):
     """List vault items. Non-archived by default."""
     if include_archived:
-        rows = await fetch("SELECT * FROM vault_items ORDER BY created_at")
+        rows = await fetch("SELECT * FROM vault_items ORDER BY created_at LIMIT 200")
     else:
         rows = await fetch(
-            "SELECT * FROM vault_items WHERE archived = false ORDER BY created_at"
+            "SELECT * FROM vault_items WHERE archived = false ORDER BY created_at LIMIT 200"
         )
     return [row_to_vault_item(r) for r in rows]
 
@@ -53,10 +53,14 @@ async def update_vault_item(item_id: UUID, body: VaultItemUpdate):
     if not updates:
         return row_to_vault_item(existing)
 
+    ALLOWED_COLUMNS = {"category", "title", "body", "importance", "archived"}
+
     set_clauses = []
     values = []
     idx = 1
     for col, val in updates.items():
+        if col not in ALLOWED_COLUMNS:
+            raise HTTPException(status_code=400, detail=f"Invalid field: {col}")
         set_clauses.append(f"{col} = ${idx}")
         values.append(val)
         idx += 1

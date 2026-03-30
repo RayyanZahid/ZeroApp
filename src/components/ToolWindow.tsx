@@ -191,7 +191,7 @@ export default function ToolWindow({
 
         {/* Iframe */}
         <iframe ref={iframeRef} srcDoc={iframeHtml} onLoad={onIframeLoad}
-          sandbox="allow-scripts allow-modals allow-forms allow-same-origin allow-popups allow-top-navigation-by-user-activation"
+          sandbox="allow-scripts allow-modals allow-forms allow-popups allow-top-navigation-by-user-activation"
           className="w-full h-full border-none bg-[#0a0a0a] rounded-lg" title={title}
           onMouseDown={() => onSelect(id)} />
 

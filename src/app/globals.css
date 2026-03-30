@@ -48,10 +48,7 @@ body {
 ::-webkit-scrollbar { width: 0; height: 0; }
 * { scrollbar-width: none; }
 
-/* Dock top edge highlight */
-.dock-edge-highlight {
-  position: relative;
-}
+/* Dock top edge highlight — no position override; parent uses Tailwind `fixed` */
 .dock-edge-highlight::before {
   content: "";
   position: absolute;

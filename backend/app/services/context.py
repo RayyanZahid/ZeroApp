@@ -120,9 +120,9 @@ async def _openviking_search(facets: list[str], limit: int = 20) -> list[dict]:
     Returns empty list if OpenViking is unavailable.
     """
     try:
-        from app.services.openviking import get_openviking
+        from app.services.openviking_service import get_openviking
 
-        client = await get_openviking()
+        client = get_openviking()
         combined_query = " ".join(facets)
         results = await client.find(combined_query, limit=limit)
         # Normalise to list[dict] regardless of OpenViking result type
@@ -137,9 +137,9 @@ async def _openviking_search(facets: list[str], limit: int = 20) -> list[dict]:
 async def _openviking_overview(uri: str) -> str | None:
     """Get L1 overview for a single URI. Returns None on failure."""
     try:
-        from app.services.openviking import get_openviking
+        from app.services.openviking_service import get_openviking
 
-        client = await get_openviking()
+        client = get_openviking()
         return await client.overview(uri)
     except Exception:
         return None
@@ -148,9 +148,9 @@ async def _openviking_overview(uri: str) -> str | None:
 async def _openviking_read(uri: str) -> str | None:
     """Get full L2 content for a single URI. Returns None on failure."""
     try:
-        from app.services.openviking import get_openviking
+        from app.services.openviking_service import get_openviking
 
-        client = await get_openviking()
+        client = get_openviking()
         return await client.read(uri)
     except Exception:
         return None

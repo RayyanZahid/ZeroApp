@@ -78,8 +78,13 @@ export function createSSEToDataStreamTransform(): TransformStream<Uint8Array, Ui
             continue;
           }
 
-          // Plain text chunk
-          controller.enqueue(encoder.encode(formatDataStreamChunk("0", payload)));
+          // Plain text chunk — payload is JSON-encoded by the backend
+          try {
+            const text = JSON.parse(payload);
+            controller.enqueue(encoder.encode(formatDataStreamChunk("0", text)));
+          } catch {
+            controller.enqueue(encoder.encode(formatDataStreamChunk("0", payload)));
+          }
         }
       }
     },
@@ -101,7 +106,12 @@ export function createSSEToDataStreamTransform(): TransformStream<Uint8Array, Ui
               )
             );
           } else {
-            controller.enqueue(encoder.encode(formatDataStreamChunk("0", payload)));
+            try {
+              const text = JSON.parse(payload);
+              controller.enqueue(encoder.encode(formatDataStreamChunk("0", text)));
+            } catch {
+              controller.enqueue(encoder.encode(formatDataStreamChunk("0", payload)));
+            }
           }
         }
       }

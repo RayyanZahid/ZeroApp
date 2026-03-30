@@ -1,6 +1,8 @@
 """Mojo aggregate state router."""
 
-from fastapi import APIRouter
+import os
+
+from fastapi import APIRouter, HTTPException
 
 from app.models import MojoState
 from app.services.mojo import load_mojo_state, reset_mojo
@@ -17,4 +19,6 @@ async def get_mojo():
 @router.post("/reset", response_model=MojoState)
 async def post_reset():
     """Truncate all tables, re-seed defaults, and return fresh state."""
+    if os.environ.get("ENVIRONMENT", "").lower() == "production":
+        raise HTTPException(status_code=403, detail="Reset disabled in production")
     return await reset_mojo()

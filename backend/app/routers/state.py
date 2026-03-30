@@ -14,7 +14,7 @@ router = APIRouter(prefix="/api/state", tags=["state"])
 @router.get("", response_model=list[StateEntry])
 async def list_state():
     """List all state entries."""
-    rows = await fetch("SELECT * FROM state_entries ORDER BY updated_at")
+    rows = await fetch("SELECT * FROM state_entries ORDER BY updated_at LIMIT 200")
     return [row_to_state_entry(r) for r in rows]
 
 
@@ -49,10 +49,14 @@ async def update_state_entry(entry_id: UUID, body: StateEntryUpdate):
     if not updates:
         return row_to_state_entry(existing)
 
+    ALLOWED_COLUMNS = {"category", "title", "detail", "confidence", "source"}
+
     set_clauses = []
     values = []
     idx = 1
     for col, val in updates.items():
+        if col not in ALLOWED_COLUMNS:
+            raise HTTPException(status_code=400, detail=f"Invalid field: {col}")
         set_clauses.append(f"{col} = ${idx}")
         values.append(val)
         idx += 1

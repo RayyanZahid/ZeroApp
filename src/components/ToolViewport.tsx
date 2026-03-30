@@ -110,7 +110,7 @@ export default function ToolViewport({
         ref={iframeRef}
         srcDoc={htmlWithBootstrap}
         onLoad={onIframeLoad}
-        sandbox="allow-scripts allow-modals allow-forms allow-same-origin allow-popups"
+        sandbox="allow-scripts allow-modals allow-forms allow-popups"
         className="w-full h-full border-none bg-[#0a0a0a]"
         title={title}
       />

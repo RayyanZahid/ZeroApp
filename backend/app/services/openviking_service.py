@@ -68,19 +68,17 @@ def _vault_item_to_markdown(item: dict) -> str:
     """Convert a vault item record to a markdown string."""
     lines = [f"# {item.get('title', 'Untitled')}"]
     lines.append(f"\n**Category**: {item.get('category', 'unknown')}")
-    if item.get("content"):
-        lines.append(f"\n{item['content']}")
-    if item.get("metadata"):
-        lines.append(f"\n**Metadata**: {item['metadata']}")
+    if item.get("body"):
+        lines.append(f"\n{item['body']}")
     return "\n".join(lines)
 
 
 def _state_entry_to_markdown(entry: dict) -> str:
     """Convert a state entry record to a markdown string."""
-    lines = [f"# {entry.get('key', 'Untitled')}"]
+    lines = [f"# {entry.get('title', 'Untitled')}"]
     lines.append(f"\n**Category**: {entry.get('category', 'unknown')}")
-    if entry.get("value"):
-        lines.append(f"\n{entry['value']}")
+    if entry.get("detail"):
+        lines.append(f"\n{entry['detail']}")
     if entry.get("confidence") is not None:
         lines.append(f"\n**Confidence**: {entry['confidence']}")
     if entry.get("source"):
@@ -88,7 +86,9 @@ def _state_entry_to_markdown(entry: dict) -> str:
     return "\n".join(lines)
 
 
-async def _add_content(content: str, target_uri: str) -> None:
+async def _add_content(
+    content: str, target_uri: str, *, wait: bool = True, build_index: bool = True
+) -> None:
     """Write content to a temp file and add it to OpenViking."""
     client = get_openviking()
     with tempfile.NamedTemporaryFile(
@@ -103,30 +103,34 @@ async def _add_content(content: str, target_uri: str) -> None:
             path=tmp_path,
             to=target_uri,
             reason="sync from Enclivia DB",
-            wait=True,
-            build_index=True,
+            wait=wait,
+            build_index=build_index,
         )
     finally:
         Path(tmp_path).unlink(missing_ok=True)
 
 
-async def sync_vault_item(item: dict) -> None:
+async def sync_vault_item(
+    item: dict, *, wait: bool = True, build_index: bool = True
+) -> None:
     """Upsert a single vault item into OpenViking."""
     category = item.get("category", "unknown")
     item_id = item.get("id", "unknown")
-    uri = f"viking://vault/{category}/{item_id}"
+    uri = f"viking://resources/vault/{category}/{item_id}"
     md = _vault_item_to_markdown(item)
-    await _add_content(md, uri)
+    await _add_content(md, uri, wait=wait, build_index=build_index)
     logger.debug("Synced vault item %s", uri)
 
 
-async def sync_state_entry(entry: dict) -> None:
+async def sync_state_entry(
+    entry: dict, *, wait: bool = True, build_index: bool = True
+) -> None:
     """Upsert a single state entry into OpenViking."""
     category = entry.get("category", "unknown")
     entry_id = entry.get("id", "unknown")
-    uri = f"viking://state/{category}/{entry_id}"
+    uri = f"viking://resources/state/{category}/{entry_id}"
     md = _state_entry_to_markdown(entry)
-    await _add_content(md, uri)
+    await _add_content(md, uri, wait=wait, build_index=build_index)
     logger.debug("Synced state entry %s", uri)
 
 
@@ -136,19 +140,23 @@ async def sync_all() -> None:
         logger.info("OpenViking not initialized — skipping sync")
         return
 
-    # Sync vault items
     vault_rows = await fetch("SELECT * FROM vault_items")
-    for row in vault_rows:
+    state_rows = await fetch("SELECT * FROM state_entries")
+    total = len(vault_rows) + len(state_rows)
+
+    # Sync vault items (wait=True to avoid temp file race, build_index only on last)
+    for i, row in enumerate(vault_rows):
+        is_last = (i == total - 1) and not state_rows
         try:
-            await sync_vault_item(dict(row))
+            await sync_vault_item(dict(row), wait=True, build_index=is_last)
         except Exception:
             logger.exception("Failed to sync vault item %s", row.get("id"))
 
     # Sync state entries
-    state_rows = await fetch("SELECT * FROM state_entries")
-    for row in state_rows:
+    for i, row in enumerate(state_rows):
+        is_last = (i == len(state_rows) - 1)
         try:
-            await sync_state_entry(dict(row))
+            await sync_state_entry(dict(row), wait=True, build_index=is_last)
         except Exception:
             logger.exception("Failed to sync state entry %s", row.get("id"))
 

@@ -90,11 +90,22 @@ async def claude_json(
     cleaned = re.sub(r"^```(?:json)?\s*\n?", "", raw.strip())
     cleaned = re.sub(r"\n?```\s*$", "", cleaned)
 
-    match = re.search(r"\{[\s\S]*\}", cleaned)
-    if not match:
-        raise ValueError(f"No JSON found in Claude response: {raw[:200]}")
+    # Try direct parse first (handles clean responses after fence stripping)
+    try:
+        return json.loads(cleaned)
+    except json.JSONDecodeError:
+        pass
 
-    return json.loads(match.group(0))
+    # Fallback: lazy regex extraction
+    for pattern in [r"\[[\s\S]*?\]", r"\{[\s\S]*?\}"]:
+        match = re.search(pattern, cleaned)
+        if match:
+            try:
+                return json.loads(match.group(0))
+            except json.JSONDecodeError:
+                continue
+
+    raise ValueError(f"No JSON found in Claude response: {raw[:200]}")
 
 
 async def claude_stream(
